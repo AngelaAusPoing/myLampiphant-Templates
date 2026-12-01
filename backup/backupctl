@@ -24,6 +24,18 @@ KEEP_MONTHLY="${BACKUP_KEEP_MONTHLY:-12}"
 CHECK_SUBSET="${BACKUP_CHECK_SUBSET:-5%}"
 export RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-${DATA_DIR}/cache}"
 export RESTIC_PROGRESS_FPS="${RESTIC_PROGRESS_FPS:-0.016}"
+# restic writes temporary pack files to TMPDIR. The runner has a read-only
+# rootfs and only a 64m tmpfs on /tmp, which is too small for those packs,
+# so use a directory on the persistent cache volume. Created on demand by
+# ensure_workdir (not at startup: proxy-allowlist runs without DATA_DIR).
+if [ -z "${TMPDIR:-}" ] || [ "$TMPDIR" = "/tmp" ] || [ "$TMPDIR" = "/tmp/" ]; then
+    TMPDIR="${RESTIC_CACHE_DIR}/tmp"
+fi
+export TMPDIR
+
+ensure_workdir() {
+    mkdir -p "$RESTIC_CACHE_DIR" "$TMPDIR" || die "cannot create cache/tmp at ${TMPDIR}"
+}
 HOST_ID="${BACKUP_HOST_ID:-}"
 if [ -z "$HOST_ID" ] && [ -r /run/host-hostname ]; then
     HOST_ID="$(tr -d '[:space:]' < /run/host-hostname)"
@@ -286,7 +298,7 @@ container_running() {
 
 # ---------------------------------------------------------------------- run
 backup_stack() {
-    local c="$1" s="$2" f="$3" j app consistency run tags d name type container script
+    local c="$1" s="$2" f="$3" j app consistency run tags d name type container script rc=0
     local -a args paths excludes stopped=()
     j="$(spec_json "$f")"
     if [ "$(jq -r 'if .enabled == false then "false" else "true" end' <<< "$j")" = "false" ]; then
@@ -316,9 +328,16 @@ backup_stack() {
             continue
         fi
         log "[$c/$s] dumping ${type} database ${name} from ${container} ..."
-        restic backup --host "$HOST_ID" --tag "${tags},part=dump" \
+        # Check the exit code explicitly: cmd_run calls this function in an
+        # "if" test, where set -e is ignored, so a bare restic failure would
+        # otherwise be logged as success.
+        if ! restic backup --host "$HOST_ID" --tag "${tags},part=dump" \
             --stdin-from-command --stdin-filename "/dumps/${c}/${s}/${name}.sql" \
             -- docker "${args[@]}" sh -c "$script"
+        then
+            warn "[$c/$s] dump ${name} failed"
+            rc=1
+        fi
     done < <(jq -c '.dumps[]? // empty' <<< "$j")
 
     # 2. optional stop (consistency=stop); always restarted, even on error
@@ -343,10 +362,16 @@ backup_stack() {
         if [ "${#existing[@]}" -gt 0 ]; then
             if [ "$DRY_RUN" = "1" ]; then
                 log "[$c/$s] dry-run: files ${existing[*]}"
-                restic backup --dry-run --host "$HOST_ID" --tag "${tags},part=files" "${exargs[@]}" "${existing[@]}"
+                if ! restic backup --dry-run --host "$HOST_ID" --tag "${tags},part=files" "${exargs[@]}" "${existing[@]}"; then
+                    warn "[$c/$s] dry-run files backup failed"
+                    rc=1
+                fi
             else
                 log "[$c/$s] backing up files ..."
-                restic backup --host "$HOST_ID" --tag "${tags},part=files" "${exargs[@]}" "${existing[@]}"
+                if ! restic backup --host "$HOST_ID" --tag "${tags},part=files" "${exargs[@]}" "${existing[@]}"; then
+                    warn "[$c/$s] files backup failed"
+                    rc=1
+                fi
             fi
         fi
     fi
@@ -356,7 +381,12 @@ backup_stack() {
         docker start "${stopped[@]}" >/dev/null
         trap - EXIT
     fi
-    log "[$c/$s] done in $((SECONDS - start))s (run ${run})"
+    if [ "$rc" -eq 0 ]; then
+        log "[$c/$s] done in $((SECONDS - start))s (run ${run})"
+    else
+        warn "[$c/$s] finished with errors in $((SECONDS - start))s (run ${run})"
+    fi
+    return "$rc"
 }
 
 with_lock() {
@@ -369,6 +399,7 @@ customers_of_specs() { list_spec_files | cut -f1 | sort -u; }
 
 cmd_init() {
     need_target
+    ensure_workdir
     local c
     for c in ${CUSTOMER:-$(customers_of_specs)}; do
         customer_allowed "$c" || continue
@@ -387,6 +418,7 @@ cmd_init() {
 cmd_run() {
     need_target
     with_lock
+    ensure_workdir
     local c s f out failed=0 start=$SECONDS
     [ "$DRY_RUN" = "1" ] || hc_ping /start
     while IFS=$'\t' read -r c s f; do
@@ -407,6 +439,7 @@ cmd_run() {
 
 cmd_snapshots() {
     need_target; need_customer
+    ensure_workdir
     select_repo "$CUSTOMER"
     local -a filt=()
     [ -n "$STACK" ] && filt=(--tag "stack=${STACK}")
@@ -416,6 +449,7 @@ cmd_snapshots() {
 cmd_forget() {
     need_target
     with_lock
+    ensure_workdir
     local c
     for c in ${CUSTOMER:-$(customers_of_specs)}; do
         customer_allowed "$c" || continue
@@ -433,6 +467,7 @@ cmd_forget() {
 
 cmd_check() {
     need_target
+    ensure_workdir
     local c
     for c in ${CUSTOMER:-$(customers_of_specs)}; do
         customer_allowed "$c" || continue
@@ -475,6 +510,7 @@ restore_run() {
 
 cmd_restore() {
     need_target; need_customer; [ -n "$STACK" ] || die "--stack is required"
+    ensure_workdir
     select_repo "$CUSTOMER"
     local dest="${DATA_DIR}/restore/${CUSTOMER}/${STACK}-$(date +%Y%m%dT%H%M%S)"
     RESTORED_RUN=""
@@ -488,6 +524,7 @@ cmd_restore() {
 
 cmd_restore_test() {
     need_target; need_customer; [ -n "$STACK" ] || die "--stack is required"
+    ensure_workdir
     select_repo "$CUSTOMER"
     local dest="${DATA_DIR}/restore/.test-${STACK}-$(date +%Y%m%dT%H%M%S)" rc=0 f last nfiles start=$SECONDS
     RESTORED_RUN=""

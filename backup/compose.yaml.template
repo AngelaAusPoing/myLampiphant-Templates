@@ -51,6 +51,8 @@ services:
     init: true
     mem_limit: !!RUNNER_MEM_LIMIT!!
     read_only: true
+    # /tmp stays a small tmpfs for short-lived files. restic pack temp files
+    # go to TMPDIR on the persistent cache volume (see environment below).
     tmpfs:
       - /tmp:size=64m
     cap_drop:
@@ -77,6 +79,7 @@ services:
       - BACKUP_KEEP_MONTHLY=!!KEEP_MONTHLY!!
       - BACKUP_CHECK_SUBSET=!!CHECK_SUBSET!!
       - RESTIC_CACHE_DIR=!!DATA_DIR!!/cache
+      - TMPDIR=!!DATA_DIR!!/cache/tmp
     volumes:
       - !!SPEC_ROOT!!:!!SPEC_ROOT!!:ro
       - !!DATA_DIR!!:!!DATA_DIR!!

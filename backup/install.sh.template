@@ -26,8 +26,8 @@ done
 [ "$missing" -eq 0 ] || exit 1
 
 backup_secrets="${secrets_dir}/backup"
-mkdir -p "$data_dir/targets" "$data_dir/cache" "$data_dir/restore" "$backup_secrets" "$compose_dir"
-chmod 700 "$data_dir" "$data_dir/targets" "$data_dir/cache" "$data_dir/restore" "$backup_secrets"
+mkdir -p "$data_dir/targets" "$data_dir/cache" "$data_dir/cache/tmp" "$data_dir/restore" "$backup_secrets" "$compose_dir"
+chmod 700 "$data_dir" "$data_dir/targets" "$data_dir/cache" "$data_dir/cache/tmp" "$data_dir/restore" "$backup_secrets"
 
 # The socket proxy needs its env file before the first start (pre-deploy.sh fills it).
 if [ ! -f "$data_dir/proxy-allow.env" ]; then
