@@ -103,7 +103,7 @@ olcLastMod: TRUE
 olcAccess: {0}to dn.regex="^(.+,)?o=([^,]+),${BASE_RE}\$" attrs=userPassword,shadowLastChange,pwdChangedTime,pwdFailureTime,pwdAccountLockedTime,pwdPolicySubentry by self write by dn.exact,expand="cn=admin,o=\$2,${BASE_DN}" write by dn.exact="${READONLY_DN}" read by anonymous auth by * none
 olcAccess: {1}to attrs=userPassword,shadowLastChange,pwdChangedTime,pwdFailureTime,pwdAccountLockedTime,pwdPolicySubentry by self write by dn.exact="${READONLY_DN}" read by anonymous auth by * none
 olcAccess: {2}to dn.subtree="ou=system,${BASE_DN}" by dn.exact="${READONLY_DN}" read by * none
-olcAccess: {3}to dn.regex="^(.+,)?o=([^,]+),${BASE_RE}\$" by dn.exact,expand="cn=admin,o=\$2,${BASE_DN}" write by dn.exact="${READONLY_DN}" read by self read by * none
+olcAccess: {3}to dn.regex="^(.+,)?o=([^,]+),${BASE_RE}\$" by dn.exact,expand="cn=admin,o=\$2,${BASE_DN}" write by dn.exact="${READONLY_DN}" read by self read by dn.exact,expand="cn=reader,o=\$2,${BASE_DN}" read by * none
 olcAccess: {4}to * by dn.exact="${READONLY_DN}" read by * none
 
 dn: olcOverlay={0}memberof,olcDatabase={1}mdb,cn=config

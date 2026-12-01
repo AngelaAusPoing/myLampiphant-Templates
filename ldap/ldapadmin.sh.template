@@ -6,6 +6,7 @@
 # Usage:
 #   ldapadmin.sh add-customer <customer>     create o=<customer> + ou=people/groups/aliases + customer admin + s_ groups
 #   ldapadmin.sh ensure-standard-groups <customer>|--all   create missing s_ groups (existing ones are left alone)
+#   ldapadmin.sh add-reader <customer>       read-only bind cn=reader,o=<customer> (own branch only, no passwords)
 #   ldapadmin.sh add-user <customer> <uid> [email]
 #   ldapadmin.sh set-password <customer> <uid>
 #   ldapadmin.sh add-alias <customer> <alias-address> <target-mailbox>
@@ -31,6 +32,10 @@
 # A new s_ group gets the customer admin entry (cn=admin,o=<customer>) as placeholder member,
 # because groupOfNames requires at least one member. It is not a person and cannot log in to apps.
 # Customer-specific groups are not created here; use add-group.
+#
+# add-reader: cn=reader,o=<customer> may read its own customer branch only (ACL rule in
+# entrypoint.sh), never userPassword. The random password is written to
+# ${READER_SECRETS_ROOT}/<customer>/ldap-reader.pw (0600) and never printed.
 set -euo pipefail
 
 CONTAINER="!!STACKNAME!!"
@@ -38,9 +43,10 @@ DATA_DIR="!!DATA_DIR!!"
 CONFIG_FILE="$(dirname "$DATA_DIR")/_config_/${CONTAINER}.env"
 BASE_DN="!!LDAP_BASE_DN!!"
 ROOT_DN="!!LDAP_ROOT_DN!!"
+READER_SECRETS_ROOT="${READER_SECRETS_ROOT:-/opt/docker/_secrets_}"
 
 usage() {
-    sed -n '6,23p' "$0" >&2
+    sed -n '6,24p' "$0" >&2
     exit 1
 }
 
@@ -416,6 +422,47 @@ LDIF
         else
             ensure_standard_groups "$target"
         fi
+        ;;
+    add-reader)
+        need_container
+        customer="${2:?usage: $0 add-reader <customer>}"
+        cdn=$(customer_dn "$customer")
+        if ! entry_exists "$cdn"; then
+            echo "ERROR: customer branch ${cdn} does not exist (add-customer first)" >&2
+            exit 1
+        fi
+        reader_dn="cn=reader,${cdn}"
+        pw_dir="${READER_SECRETS_ROOT}/${customer}"
+        pw_file="${pw_dir}/ldap-reader.pw"
+        if entry_exists "$reader_dn"; then
+            if [ -s "$pw_file" ]; then
+                echo "Reader ${reader_dn} already exists, left unchanged (password file ${pw_file})"
+                exit 0
+            fi
+            echo "ERROR: ${reader_dn} exists but ${pw_file} is missing. Not touching the existing password." >&2
+            exit 1
+        fi
+        mkdir -p "$pw_dir"
+        chmod 700 "$pw_dir"
+        if [ ! -s "$pw_file" ]; then
+            ( umask 077; openssl rand -base64 33 | tr -d '/=+\n' > "$pw_file" )
+        fi
+        chmod 600 "$pw_file"
+        docker exec -i "$CONTAINER" sh -c 'umask 077; cat > /tmp/.newpw' < "$pw_file"
+        reader_hash=$(docker exec "$CONTAINER" slappasswd -T /tmp/.newpw)
+        docker exec "$CONTAINER" rm -f /tmp/.newpw
+        ldap_add <<LDIF
+dn: ${reader_dn}
+objectClass: top
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: reader
+description: Read-only bind for apps of customer ${customer} (own branch, no passwords)
+userPassword: ${reader_hash}
+LDIF
+        unset reader_hash
+        echo "Created ${reader_dn}"
+        echo "Password stored in ${pw_file} (0600)"
         ;;
     add-user)
         need_container
