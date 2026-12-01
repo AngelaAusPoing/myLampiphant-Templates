@@ -1,0 +1,15 @@
+# === App variables (linkding) ===
+# This file is sent to Komodo as the stack .env. Generated secrets belong here
+# and must not be committed.
+APPDOMAIN=!!APPDOMAIN!!
+CUSTOMER=!!CUSTOMER!!
+STACKNAME=!!STACKNAME!!
+
+# === linkding ===
+LINKDING_IMAGE=!!LINKDING_IMAGE!!
+LINKDING_MEM_LIMIT=!!LINKDING_MEM_LIMIT!!
+TIMEZONE=!!TIMEZONE!!
+AUTH=!!AUTH!!
+IPALLOW_RANGES=!!IPALLOW_RANGES!!
+SUPERUSER_NAME=!!SUPERUSER_NAME!!
+SUPERUSER_PASSWORD=!!SUPERUSER_PASSWORD!!

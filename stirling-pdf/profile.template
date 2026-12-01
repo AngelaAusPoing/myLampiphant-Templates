@@ -1,0 +1,130 @@
+#!/bin/bash
+# Default variables for the app "stirling-pdf" (PDF toolbox)
+#
+# This file is generated ONCE into /opt/docker-data/<customer>/_config_/<app_dir>.env
+# and then kept (persistent config). Change values there, not in the generated
+# compose/.env files.
+#
+# Install (one stack per customer):
+#   app.sh stirling-pdf add <customer>
+#   app.sh stirling-pdf add <customer> --var APPDOMAIN=pdf.example.com
+#   app.sh stirling-pdf add <customer> --var IMAGE_VARIANT=ultra-lite --var AUTH_PROTECT=true
+#
+# The stack is named stirling-pdf_c_<customer>.
+
+# The following variables are read by app.sh
+SPRW__APP_NAME='stirling-pdf'
+SPRW__APP_PREFIX='STIRLINGPDF'
+
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by app.sh)
+SPRW__APPDOMAIN='!!APPDOMAIN!!'                     # e.g. pdf.example.com
+SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                 # bind, named_bind, or managed
+SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTPS)
+SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
+SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
+
+# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+SPRW__HOMER_LINK='!!HOMER_LINK!!'
+SPRW__HOMER_NAME='Stirling PDF'
+SPRW__HOMER_ICON='fas fa-file-pdf'
+SPRW__HOMER_GROUP='Apps'
+
+# Options (Jinja2 / Docusaurus buttons):
+#   IMAGE_VARIANT:   full (default) | ultra-lite
+#   AUTH_PROTECT:    false (default) | true  - Traefik ForwardAuth via the host Authelia (LDAP users)
+#   EXTERNAL_ACCESS: true (default)  | false - false = only VPN/LAN source ranges (IPALLOW_RANGES)
+SPRW_STIRLINGPDF_IMAGE_VARIANT='!!IMAGE_VARIANT!!'
+SPRW_STIRLINGPDF_AUTH_PROTECT='!!AUTH_PROTECT!!'
+SPRW_STIRLINGPDF_IPALLOW_RANGES='!!IPALLOW_RANGES!!'
+
+# App-specific defaults (official image, ARM64 verified; pin, do not use latest)
+SPRW_STIRLINGPDF_IMAGE='!!STIRLINGPDF_IMAGE!!'
+SPRW_STIRLINGPDF_MEM_LIMIT='!!STIRLINGPDF_MEM_LIMIT!!'
+SPRW_STIRLINGPDF_TIMEZONE='!!TIMEZONE!!'
+SPRW_STIRLINGPDF_PUID='!!PUID!!'
+SPRW_STIRLINGPDF_PGID='!!PGID!!'
+SPRW_STIRLINGPDF_DEFAULT_LOCALE='!!DEFAULT_LOCALE!!'
+SPRW_STIRLINGPDF_INITIAL_USERNAME='!!INITIAL_USERNAME!!'
+SPRW_STIRLINGPDF_INITIAL_PASSWORD="!!NEW_PASSWORD!!"
+
+# ------------------------------------------------------------------------------------------------
+# Do not manually edit the lines below, change the values above instead (defaults for empty values).
+if [ -z "$SPRW__APPDOMAIN" ] || [[ "$SPRW__APPDOMAIN" == *'!!'* ]]; then
+	SPRW__APPDOMAIN=pdf.${SPRW__DOMAIN:-example.com}
+fi
+if [ -z "$SPRW__VOLUME_MODE" ] || [[ "$SPRW__VOLUME_MODE" == *'!!'* ]]; then
+	SPRW__VOLUME_MODE=bind
+fi
+if [ -z "$SPRW__HTTP_REDIRECT" ] || [[ "$SPRW__HTTP_REDIRECT" == *'!!'* ]]; then
+	SPRW__HTTP_REDIRECT=true
+fi
+if [ -z "$SPRW__LETSENCRYPT_METHOD" ] || [[ "$SPRW__LETSENCRYPT_METHOD" == *'!!'* ]]; then
+	SPRW__LETSENCRYPT_METHOD=acme
+fi
+if [ -z "$SPRW__EXTERNAL_ACCESS" ] || [[ "$SPRW__EXTERNAL_ACCESS" == *'!!'* ]]; then
+	SPRW__EXTERNAL_ACCESS=true
+fi
+if [ -z "$SPRW__HOMER_LINK" ] || [[ "$SPRW__HOMER_LINK" == *'!!'* ]]; then
+	SPRW__HOMER_LINK=true
+fi
+if [ -z "$SPRW_STIRLINGPDF_IMAGE_VARIANT" ] || [[ "$SPRW_STIRLINGPDF_IMAGE_VARIANT" == *'!!'* ]]; then
+	SPRW_STIRLINGPDF_IMAGE_VARIANT=full
+fi
+if [ -z "$SPRW_STIRLINGPDF_AUTH_PROTECT" ] || [[ "$SPRW_STIRLINGPDF_AUTH_PROTECT" == *'!!'* ]]; then
+	SPRW_STIRLINGPDF_AUTH_PROTECT=false
+fi
+if [ -z "$SPRW_STIRLINGPDF_IPALLOW_RANGES" ] || [[ "$SPRW_STIRLINGPDF_IPALLOW_RANGES" == *'!!'* ]]; then
+	SPRW_STIRLINGPDF_IPALLOW_RANGES=10.8.0.0/24,10.50.0.0/16,192.168.0.0/16,172.16.0.0/12,127.0.0.1/32
+fi
+if [ -z "$SPRW_STIRLINGPDF_IMAGE" ] || [[ "$SPRW_STIRLINGPDF_IMAGE" == *'!!'* ]]; then
+	if [ "$SPRW_STIRLINGPDF_IMAGE_VARIANT" = "ultra-lite" ]; then
+		SPRW_STIRLINGPDF_IMAGE=stirlingtools/stirling-pdf:3.5.0-ultra-lite
+	else
+		SPRW_STIRLINGPDF_IMAGE=stirlingtools/stirling-pdf:3.5.0
+	fi
+fi
+if [ -z "$SPRW_STIRLINGPDF_MEM_LIMIT" ] || [[ "$SPRW_STIRLINGPDF_MEM_LIMIT" == *'!!'* ]]; then
+	if [ "$SPRW_STIRLINGPDF_IMAGE_VARIANT" = "ultra-lite" ]; then
+		SPRW_STIRLINGPDF_MEM_LIMIT=2g
+	else
+		SPRW_STIRLINGPDF_MEM_LIMIT=4g
+	fi
+fi
+if [ -z "$SPRW_STIRLINGPDF_TIMEZONE" ] || [[ "$SPRW_STIRLINGPDF_TIMEZONE" == *'!!'* ]]; then
+	SPRW_STIRLINGPDF_TIMEZONE=Europe/Berlin
+fi
+if [ -z "$SPRW_STIRLINGPDF_PUID" ] || [[ "$SPRW_STIRLINGPDF_PUID" == *'!!'* ]]; then
+	SPRW_STIRLINGPDF_PUID=1000
+fi
+if [ -z "$SPRW_STIRLINGPDF_PGID" ] || [[ "$SPRW_STIRLINGPDF_PGID" == *'!!'* ]]; then
+	SPRW_STIRLINGPDF_PGID=1000
+fi
+if [ -z "$SPRW_STIRLINGPDF_DEFAULT_LOCALE" ] || [[ "$SPRW_STIRLINGPDF_DEFAULT_LOCALE" == *'!!'* ]]; then
+	SPRW_STIRLINGPDF_DEFAULT_LOCALE=de-DE
+fi
+if [ -z "$SPRW_STIRLINGPDF_INITIAL_USERNAME" ] || [[ "$SPRW_STIRLINGPDF_INITIAL_USERNAME" == *'!!'* ]]; then
+	SPRW_STIRLINGPDF_INITIAL_USERNAME=admin
+fi
+
+# ------------------------------------------------------------------------------------------------
+# Bridge for app.sh: placeholders are resolved by their bare name.
+APPDOMAIN="$SPRW__APPDOMAIN"
+VOLUME_MODE="$SPRW__VOLUME_MODE"
+HTTP_REDIRECT="$SPRW__HTTP_REDIRECT"
+LETSENCRYPT_METHOD="$SPRW__LETSENCRYPT_METHOD"
+EXTERNAL_ACCESS="$SPRW__EXTERNAL_ACCESS"
+HOMER_LINK="$SPRW__HOMER_LINK"
+HOMER_NAME="$SPRW__HOMER_NAME"
+HOMER_ICON="$SPRW__HOMER_ICON"
+HOMER_GROUP="$SPRW__HOMER_GROUP"
+IMAGE_VARIANT="$SPRW_STIRLINGPDF_IMAGE_VARIANT"
+AUTH_PROTECT="$SPRW_STIRLINGPDF_AUTH_PROTECT"
+IPALLOW_RANGES="$SPRW_STIRLINGPDF_IPALLOW_RANGES"
+STIRLINGPDF_IMAGE="$SPRW_STIRLINGPDF_IMAGE"
+STIRLINGPDF_MEM_LIMIT="$SPRW_STIRLINGPDF_MEM_LIMIT"
+TIMEZONE="$SPRW_STIRLINGPDF_TIMEZONE"
+PUID="$SPRW_STIRLINGPDF_PUID"
+PGID="$SPRW_STIRLINGPDF_PGID"
+DEFAULT_LOCALE="$SPRW_STIRLINGPDF_DEFAULT_LOCALE"
+INITIAL_USERNAME="$SPRW_STIRLINGPDF_INITIAL_USERNAME"
+INITIAL_PASSWORD="$SPRW_STIRLINGPDF_INITIAL_PASSWORD"

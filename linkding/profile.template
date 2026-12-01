@@ -1,0 +1,101 @@
+#!/bin/bash
+# Default variables for the app "linkding" (bookmark manager, SQLite)
+#
+# This file is generated ONCE into /opt/docker-data/<customer>/_config_/<app_dir>.env
+# and then kept (persistent config). Change values there, not in the generated
+# compose/.env files.
+#
+# Install (one stack per customer):
+#   app.sh linkding add <customer>
+#   app.sh linkding add <customer> --var APPDOMAIN=links.example.com
+#   app.sh linkding add <customer> --var AUTH=proxy
+#
+# The stack is named linkding_c_<customer>.
+
+# The following variables are read by app.sh
+SPRW__APP_NAME='linkding'
+SPRW__APP_PREFIX='LINKDING'
+
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by app.sh)
+SPRW__APPDOMAIN='!!APPDOMAIN!!'                     # e.g. links.example.com
+SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                 # bind, named_bind, or managed
+SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTPS)
+SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
+SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
+
+# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+SPRW__HOMER_LINK='!!HOMER_LINK!!'
+SPRW__HOMER_NAME='linkding'
+SPRW__HOMER_ICON='fas fa-bookmark'
+SPRW__HOMER_GROUP='Apps'
+
+# Options (Jinja2 / Docusaurus buttons):
+#   AUTH:            plain (default) | proxy - proxy = Traefik ForwardAuth via host Authelia (LDAP)
+#   EXTERNAL_ACCESS: true (default)  | false - false = only VPN/LAN source ranges (IPALLOW_RANGES)
+SPRW_LINKDING_AUTH='!!AUTH!!'
+SPRW_LINKDING_IPALLOW_RANGES='!!IPALLOW_RANGES!!'
+
+# App-specific defaults (official image, ARM64 verified; pin, do not use latest)
+SPRW_LINKDING_IMAGE='!!LINKDING_IMAGE!!'
+SPRW_LINKDING_MEM_LIMIT='!!LINKDING_MEM_LIMIT!!'
+SPRW_LINKDING_TIMEZONE='!!TIMEZONE!!'
+SPRW_LINKDING_SUPERUSER_NAME='!!SUPERUSER_NAME!!'
+SPRW_LINKDING_SUPERUSER_PASSWORD="!!NEW_PASSWORD!!"
+
+# ------------------------------------------------------------------------------------------------
+# Do not manually edit the lines below, change the values above instead (defaults for empty values).
+if [ -z "$SPRW__APPDOMAIN" ] || [[ "$SPRW__APPDOMAIN" == *'!!'* ]]; then
+	SPRW__APPDOMAIN=links.${SPRW__DOMAIN:-example.com}
+fi
+if [ -z "$SPRW__VOLUME_MODE" ] || [[ "$SPRW__VOLUME_MODE" == *'!!'* ]]; then
+	SPRW__VOLUME_MODE=bind
+fi
+if [ -z "$SPRW__HTTP_REDIRECT" ] || [[ "$SPRW__HTTP_REDIRECT" == *'!!'* ]]; then
+	SPRW__HTTP_REDIRECT=true
+fi
+if [ -z "$SPRW__LETSENCRYPT_METHOD" ] || [[ "$SPRW__LETSENCRYPT_METHOD" == *'!!'* ]]; then
+	SPRW__LETSENCRYPT_METHOD=acme
+fi
+if [ -z "$SPRW__EXTERNAL_ACCESS" ] || [[ "$SPRW__EXTERNAL_ACCESS" == *'!!'* ]]; then
+	SPRW__EXTERNAL_ACCESS=true
+fi
+if [ -z "$SPRW__HOMER_LINK" ] || [[ "$SPRW__HOMER_LINK" == *'!!'* ]]; then
+	SPRW__HOMER_LINK=true
+fi
+if [ -z "$SPRW_LINKDING_AUTH" ] || [[ "$SPRW_LINKDING_AUTH" == *'!!'* ]]; then
+	SPRW_LINKDING_AUTH=plain
+fi
+if [ -z "$SPRW_LINKDING_IPALLOW_RANGES" ] || [[ "$SPRW_LINKDING_IPALLOW_RANGES" == *'!!'* ]]; then
+	SPRW_LINKDING_IPALLOW_RANGES=10.8.0.0/24,10.50.0.0/16,192.168.0.0/16,172.16.0.0/12,127.0.0.1/32
+fi
+if [ -z "$SPRW_LINKDING_IMAGE" ] || [[ "$SPRW_LINKDING_IMAGE" == *'!!'* ]]; then
+	SPRW_LINKDING_IMAGE=sissbruecker/linkding:1.47.0
+fi
+if [ -z "$SPRW_LINKDING_MEM_LIMIT" ] || [[ "$SPRW_LINKDING_MEM_LIMIT" == *'!!'* ]]; then
+	SPRW_LINKDING_MEM_LIMIT=256m
+fi
+if [ -z "$SPRW_LINKDING_TIMEZONE" ] || [[ "$SPRW_LINKDING_TIMEZONE" == *'!!'* ]]; then
+	SPRW_LINKDING_TIMEZONE=Europe/Berlin
+fi
+if [ -z "$SPRW_LINKDING_SUPERUSER_NAME" ] || [[ "$SPRW_LINKDING_SUPERUSER_NAME" == *'!!'* ]]; then
+	SPRW_LINKDING_SUPERUSER_NAME=admin
+fi
+
+# ------------------------------------------------------------------------------------------------
+# Bridge for app.sh: placeholders are resolved by their bare name.
+APPDOMAIN="$SPRW__APPDOMAIN"
+VOLUME_MODE="$SPRW__VOLUME_MODE"
+HTTP_REDIRECT="$SPRW__HTTP_REDIRECT"
+LETSENCRYPT_METHOD="$SPRW__LETSENCRYPT_METHOD"
+EXTERNAL_ACCESS="$SPRW__EXTERNAL_ACCESS"
+HOMER_LINK="$SPRW__HOMER_LINK"
+HOMER_NAME="$SPRW__HOMER_NAME"
+HOMER_ICON="$SPRW__HOMER_ICON"
+HOMER_GROUP="$SPRW__HOMER_GROUP"
+AUTH="$SPRW_LINKDING_AUTH"
+IPALLOW_RANGES="$SPRW_LINKDING_IPALLOW_RANGES"
+LINKDING_IMAGE="$SPRW_LINKDING_IMAGE"
+LINKDING_MEM_LIMIT="$SPRW_LINKDING_MEM_LIMIT"
+TIMEZONE="$SPRW_LINKDING_TIMEZONE"
+SUPERUSER_NAME="$SPRW_LINKDING_SUPERUSER_NAME"
+SUPERUSER_PASSWORD="$SPRW_LINKDING_SUPERUSER_PASSWORD"

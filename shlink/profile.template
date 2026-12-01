@@ -1,0 +1,136 @@
+#!/bin/bash
+# Default variables for the app "shlink" (URL shortener + web client + PostgreSQL)
+#
+# This file is generated ONCE into /opt/docker-data/<customer>/_config_/<app_dir>.env
+# and then kept (persistent config). Change values there, not in the generated
+# compose/.env files.
+#
+# Install (one stack per short domain):
+#   app.sh shlink add <customer> go.example.com
+#   app.sh shlink add <customer> go.example.com --var AUTH_PROTECT=true
+#   app.sh shlink add <customer> go.example.com --var UI_DOMAIN=ui.go.example.com
+#
+# The stack is named shlink_d_<domain>, e.g. shlink_d_go_example_com.
+
+# The following variables are read by app.sh
+SPRW__APP_NAME='shlink'
+SPRW__APP_PREFIX='SHLINK'
+
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by app.sh)
+SPRW__APPDOMAIN='!!APPDOMAIN!!'                     # the short domain, e.g. go.example.com
+SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                 # bind, named_bind, or managed
+SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTPS)
+SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
+SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false (applies to short domain and UI)
+
+# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+SPRW__HOMER_LINK='!!HOMER_LINK!!'
+SPRW__HOMER_NAME='Shlink'
+SPRW__HOMER_ICON='fas fa-link'
+SPRW__HOMER_GROUP='Apps'
+
+# Options (Jinja2 / Docusaurus buttons):
+#   AUTH_PROTECT:    false (default) | true  - Authelia on the UI only, not on short URLs
+#   EXTERNAL_ACCESS: true (default)  | false - false = only VPN/LAN source ranges (IPALLOW_RANGES)
+SPRW_SHLINK_UI_DOMAIN='!!UI_DOMAIN!!'
+SPRW_SHLINK_AUTH_PROTECT='!!AUTH_PROTECT!!'
+SPRW_SHLINK_IPALLOW_RANGES='!!IPALLOW_RANGES!!'
+SPRW_SHLINK_GEOLITE_LICENSE_KEY='!!GEOLITE_LICENSE_KEY!!'
+
+# App-specific defaults (official images, ARM64 verified; pin, do not use latest)
+SPRW_SHLINK_IMAGE='!!SHLINK_IMAGE!!'
+SPRW_SHLINK_UI_IMAGE='!!SHLINK_UI_IMAGE!!'
+SPRW_SHLINK_DB_IMAGE='!!DB_IMAGE!!'
+SPRW_SHLINK_MEM_LIMIT='!!SHLINK_MEM_LIMIT!!'
+SPRW_SHLINK_UI_MEM_LIMIT='!!SHLINK_UI_MEM_LIMIT!!'
+SPRW_SHLINK_DB_MEM_LIMIT='!!DB_MEM_LIMIT!!'
+SPRW_SHLINK_TIMEZONE='!!TIMEZONE!!'
+SPRW_SHLINK_DB_NAME='!!DB_NAME!!'
+SPRW_SHLINK_DB_USER='!!DB_USER!!'
+SPRW_SHLINK_DB_PASSWORD="!!NEW_PASSWORD!!"
+SPRW_SHLINK_INITIAL_API_KEY="!!NEW_KEY!!"
+
+# ------------------------------------------------------------------------------------------------
+# Do not manually edit the lines below, change the values above instead (defaults for empty values).
+if [ -z "$SPRW__APPDOMAIN" ] || [[ "$SPRW__APPDOMAIN" == *'!!'* ]]; then
+	SPRW__APPDOMAIN=go.${SPRW__DOMAIN:-example.com}
+fi
+if [ -z "$SPRW__VOLUME_MODE" ] || [[ "$SPRW__VOLUME_MODE" == *'!!'* ]]; then
+	SPRW__VOLUME_MODE=bind
+fi
+if [ -z "$SPRW__HTTP_REDIRECT" ] || [[ "$SPRW__HTTP_REDIRECT" == *'!!'* ]]; then
+	SPRW__HTTP_REDIRECT=true
+fi
+if [ -z "$SPRW__LETSENCRYPT_METHOD" ] || [[ "$SPRW__LETSENCRYPT_METHOD" == *'!!'* ]]; then
+	SPRW__LETSENCRYPT_METHOD=acme
+fi
+if [ -z "$SPRW__EXTERNAL_ACCESS" ] || [[ "$SPRW__EXTERNAL_ACCESS" == *'!!'* ]]; then
+	SPRW__EXTERNAL_ACCESS=true
+fi
+if [ -z "$SPRW__HOMER_LINK" ] || [[ "$SPRW__HOMER_LINK" == *'!!'* ]]; then
+	SPRW__HOMER_LINK=true
+fi
+if [ -z "$SPRW_SHLINK_UI_DOMAIN" ] || [[ "$SPRW_SHLINK_UI_DOMAIN" == *'!!'* ]]; then
+	SPRW_SHLINK_UI_DOMAIN=ui.${SPRW__APPDOMAIN}
+fi
+if [ -z "$SPRW_SHLINK_AUTH_PROTECT" ] || [[ "$SPRW_SHLINK_AUTH_PROTECT" == *'!!'* ]]; then
+	SPRW_SHLINK_AUTH_PROTECT=false
+fi
+if [ -z "$SPRW_SHLINK_IPALLOW_RANGES" ] || [[ "$SPRW_SHLINK_IPALLOW_RANGES" == *'!!'* ]]; then
+	SPRW_SHLINK_IPALLOW_RANGES=10.8.0.0/24,10.50.0.0/16,192.168.0.0/16,172.16.0.0/12,127.0.0.1/32
+fi
+if [ -z "$SPRW_SHLINK_IMAGE" ] || [[ "$SPRW_SHLINK_IMAGE" == *'!!'* ]]; then
+	SPRW_SHLINK_IMAGE=shlinkio/shlink:5.1.9
+fi
+if [ -z "$SPRW_SHLINK_UI_IMAGE" ] || [[ "$SPRW_SHLINK_UI_IMAGE" == *'!!'* ]]; then
+	SPRW_SHLINK_UI_IMAGE=shlinkio/shlink-web-client:4.9.1
+fi
+if [ -z "$SPRW_SHLINK_DB_IMAGE" ] || [[ "$SPRW_SHLINK_DB_IMAGE" == *'!!'* ]]; then
+	SPRW_SHLINK_DB_IMAGE=postgres:16-alpine
+fi
+if [ -z "$SPRW_SHLINK_MEM_LIMIT" ] || [[ "$SPRW_SHLINK_MEM_LIMIT" == *'!!'* ]]; then
+	SPRW_SHLINK_MEM_LIMIT=256m
+fi
+if [ -z "$SPRW_SHLINK_UI_MEM_LIMIT" ] || [[ "$SPRW_SHLINK_UI_MEM_LIMIT" == *'!!'* ]]; then
+	SPRW_SHLINK_UI_MEM_LIMIT=64m
+fi
+if [ -z "$SPRW_SHLINK_DB_MEM_LIMIT" ] || [[ "$SPRW_SHLINK_DB_MEM_LIMIT" == *'!!'* ]]; then
+	SPRW_SHLINK_DB_MEM_LIMIT=256m
+fi
+if [ -z "$SPRW_SHLINK_TIMEZONE" ] || [[ "$SPRW_SHLINK_TIMEZONE" == *'!!'* ]]; then
+	SPRW_SHLINK_TIMEZONE=Europe/Berlin
+fi
+if [ -z "$SPRW_SHLINK_DB_NAME" ] || [[ "$SPRW_SHLINK_DB_NAME" == *'!!'* ]]; then
+	SPRW_SHLINK_DB_NAME=shlink
+fi
+if [ -z "$SPRW_SHLINK_DB_USER" ] || [[ "$SPRW_SHLINK_DB_USER" == *'!!'* ]]; then
+	SPRW_SHLINK_DB_USER=shlink
+fi
+# GEOLITE_LICENSE_KEY stays empty unless the operator sets it. Do not invent a value.
+
+# ------------------------------------------------------------------------------------------------
+# Bridge for app.sh: placeholders are resolved by their bare name.
+APPDOMAIN="$SPRW__APPDOMAIN"
+VOLUME_MODE="$SPRW__VOLUME_MODE"
+HTTP_REDIRECT="$SPRW__HTTP_REDIRECT"
+LETSENCRYPT_METHOD="$SPRW__LETSENCRYPT_METHOD"
+EXTERNAL_ACCESS="$SPRW__EXTERNAL_ACCESS"
+HOMER_LINK="$SPRW__HOMER_LINK"
+HOMER_NAME="$SPRW__HOMER_NAME"
+HOMER_ICON="$SPRW__HOMER_ICON"
+HOMER_GROUP="$SPRW__HOMER_GROUP"
+UI_DOMAIN="$SPRW_SHLINK_UI_DOMAIN"
+AUTH_PROTECT="$SPRW_SHLINK_AUTH_PROTECT"
+IPALLOW_RANGES="$SPRW_SHLINK_IPALLOW_RANGES"
+GEOLITE_LICENSE_KEY="$SPRW_SHLINK_GEOLITE_LICENSE_KEY"
+SHLINK_IMAGE="$SPRW_SHLINK_IMAGE"
+SHLINK_UI_IMAGE="$SPRW_SHLINK_UI_IMAGE"
+DB_IMAGE="$SPRW_SHLINK_DB_IMAGE"
+SHLINK_MEM_LIMIT="$SPRW_SHLINK_MEM_LIMIT"
+SHLINK_UI_MEM_LIMIT="$SPRW_SHLINK_UI_MEM_LIMIT"
+DB_MEM_LIMIT="$SPRW_SHLINK_DB_MEM_LIMIT"
+TIMEZONE="$SPRW_SHLINK_TIMEZONE"
+DB_NAME="$SPRW_SHLINK_DB_NAME"
+DB_USER="$SPRW_SHLINK_DB_USER"
+DB_PASSWORD="$SPRW_SHLINK_DB_PASSWORD"
+INITIAL_API_KEY="$SPRW_SHLINK_INITIAL_API_KEY"
