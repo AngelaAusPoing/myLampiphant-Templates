@@ -95,6 +95,13 @@ load_cfg_if_set SPRW_OVPN_ENDPOINT SPRW_OVPN_ENDPOINT
 load_cfg_if_set SPRW_OVPN_HOSTNAME SPRW_OVPN_HOSTNAME
 load_cfg_if_set SPRW_OVPN_SUBNET_INDEX SPRW_OVPN_SUBNET_INDEX
 load_cfg_if_set SPRW_OVPN_IPV4_CIDR SPRW_OVPN_IPV4_CIDR
+# Optional host access into the tunnel (see ovpn-hostroute.sh); plain config
+# values, not placeholders: Docker networks (space separated) that may reach the
+# tunnel destinations, e.g. "backup_default", and the allowed tunnel destinations.
+SPRW_OVPN_HOST_ACCESS_NETWORKS=""
+SPRW_OVPN_HOST_ACCESS_DST=""
+load_cfg_if_set SPRW_OVPN_HOST_ACCESS_NETWORKS SPRW_OVPN_HOST_ACCESS_NETWORKS
+load_cfg_if_set SPRW_OVPN_HOST_ACCESS_DST SPRW_OVPN_HOST_ACCESS_DST
 
 # Update or insert a key=value in the persistent config without printing secrets.
 upsert_cfg() {
@@ -294,6 +301,10 @@ fi
 # ---------------------------------------------------------------------------
 if [ "$SPRW_OVPN_TRANSPORT" = "udp1194" ]; then
     udp_conflict="$(ss -lnu | awk -v p=":${SPRW_OVPN_PORT}" '$4 ~ p"$" {print; exit}')"
+    # Re-running install.sh (redeploy, host route updates) while our own stack holds the port is fine.
+    if [ -n "$udp_conflict" ] && [ -n "$(docker ps -q --filter "name=^${SPRW__STACKNAME}$" 2>/dev/null)" ]; then
+        udp_conflict=""
+    fi
     if [ -n "$udp_conflict" ]; then
         echo "ERROR: UDP port ${SPRW_OVPN_PORT} is already in use on the host. Set OVPN_PORT to a free port." >&2
         exit 1
@@ -309,7 +320,7 @@ fi
 # ---------------------------------------------------------------------------
 mkdir -p "$SPRW__DATA_DIR"/{data,secrets,scripts}
 chmod 700 "$SPRW__DATA_DIR/secrets" "$SPRW__DATA_DIR/data"
-for f in entrypoint.sh openvpn-shim.sh patch-config.sh ovpn-firewall.sh; do
+for f in entrypoint.sh openvpn-shim.sh patch-config.sh ovpn-firewall.sh ovpn-hostroute.sh; do
     cp -a "$TEMPLATE_DIR/$f" "$SPRW__DATA_DIR/scripts/$f"
     chmod 755 "$SPRW__DATA_DIR/scripts/$f"
 done
@@ -349,6 +360,43 @@ OVPN_HOSTNAME=${SPRW_OVPN_HOSTNAME}
 OVPN_CLIENT_NAME=${SPRW_OVPN_CLIENT_NAME}
 FCONF
 chmod 600 "$SPRW__DATA_DIR/scripts/firewall.conf"
+
+# Host route into the tunnel (+ optional forwarding for Docker networks), kept
+# alive by a small systemd service: the route points at the container IP.
+umask 022
+cat > "$SPRW__DATA_DIR/scripts/hostroute.conf" <<HCONF
+# Written by install.sh. No secrets.
+STACKNAME=${SPRW__STACKNAME}
+CUSTOMER_NET=${CUSTOMER_NET}
+OVPN_CIDR=${SPRW_OVPN_IPV4_CIDR}
+HOST_ACCESS_NETWORKS="${SPRW_OVPN_HOST_ACCESS_NETWORKS}"
+HOST_ACCESS_DST="${SPRW_OVPN_HOST_ACCESS_DST:-$SPRW_OVPN_IPV4_CIDR}"
+HCONF
+chmod 644 "$SPRW__DATA_DIR/scripts/hostroute.conf"
+if command -v systemctl >/dev/null 2>&1 && [ -d /etc/systemd/system ]; then
+    UNIT="/etc/systemd/system/${SPRW__STACKNAME}-hostroute.service"
+    cat > "$UNIT" <<UNITF
+[Unit]
+Description=Host route into the OpenVPN tunnel (${SPRW__STACKNAME})
+After=docker.service network-online.target
+Wants=docker.service
+
+[Service]
+Type=simple
+ExecStart=/bin/bash ${SPRW__DATA_DIR}/scripts/ovpn-hostroute.sh loop
+ExecStopPost=/bin/bash ${SPRW__DATA_DIR}/scripts/ovpn-hostroute.sh down
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNITF
+    systemctl daemon-reload
+    systemctl enable "${SPRW__STACKNAME}-hostroute.service" >/dev/null 2>&1 || true
+    systemctl restart "${SPRW__STACKNAME}-hostroute.service" || echo "WARNING: could not start ${SPRW__STACKNAME}-hostroute.service" >&2
+    echo "Host route service ${SPRW__STACKNAME}-hostroute.service active (networks: ${SPRW_OVPN_HOST_ACCESS_NETWORKS:-none})."
+fi
+umask 077
 
 # ---------------------------------------------------------------------------
 # 8. vpn.env for the image (no keys; PKI is created in data/ on first start)

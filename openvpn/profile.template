@@ -40,6 +40,12 @@ SPRW_OVPN_IPV4_CIDR='!!OVPN_IPV4_CIDR!!'         # OpenVPN client subnet, e.g. 1
 SPRW_OVPN_DNS='!!OVPN_DNS!!'                     # comma-separated resolvers for clients (two used)
 SPRW_OVPN_CLIENT_NAME='!!OVPN_CLIENT_NAME!!'     # first client cert the image creates on first start (revoked after first named client)
 SPRW_OVPN_TIMEZONE='!!TIMEZONE!!'
+# Optional: let the host (always) and these Docker networks reach clients in the tunnel,
+# e.g. restic in the "backup" stack -> rest-server on a Synology with a fixed tunnel IP:
+#   SPRW_OVPN_HOST_ACCESS_NETWORKS='backup_default'
+#   SPRW_OVPN_HOST_ACCESS_DST='10.51.1.200'      # allowed tunnel destinations (default: whole subnet)
+SPRW_OVPN_HOST_ACCESS_NETWORKS=''
+SPRW_OVPN_HOST_ACCESS_DST=''
 
 # ------------------------------------------------------------------------------------------------
 # Do not manually edit the lines below, change the values above instead (defaults for empty values).

@@ -66,7 +66,8 @@ apply_rules() {
     iptables -A "$CHAIN" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null         || iptables -A "$CHAIN" -m state --state ESTABLISHED,RELATED -j ACCEPT
     iptables -A "$CHAIN" -s "$OVPN_CIDR" -d "$CUSTOMER_CIDR" -j ACCEPT
     iptables -A "$CHAIN" -s "$CUSTOMER_CIDR" -d "$OVPN_CIDR" -j ACCEPT
-    iptables -A "$CHAIN" -s "$OVPN_CIDR" -d "$OVPN_CIDR" -j ACCEPT
+    # No forwarding between VPN clients (no client-to-client): a VPN client such as
+    # the backup target must not be reachable from other VPN clients.
     # Default: no path into other private nets or out to the internet
     iptables -A "$CHAIN" -s "$OVPN_CIDR" -j DROP
     iptables -A "$CHAIN" -d "$OVPN_CIDR" -j DROP
@@ -76,6 +77,12 @@ apply_rules() {
     # NAT only towards this customer's Docker network so those containers
     # can reply without a return route to the VPN subnet.
     iptables -t nat -C POSTROUTING -s "$OVPN_CIDR" -d "$CUSTOMER_CIDR" -j MASQUERADE 2>/dev/null         || iptables -t nat -A POSTROUTING -s "$OVPN_CIDR" -d "$CUSTOMER_CIDR" -j MASQUERADE
+
+    # Server-initiated connections from the host / customer network into the tunnel
+    # (e.g. restic to a client such as a Synology): the client sees the tunnel
+    # address of the server (OVPN_IF address) as source, so it needs no route back
+    # into the Docker network.
+    iptables -t nat -C POSTROUTING -s "$CUSTOMER_CIDR" -o "$OVPN_IF" -j MASQUERADE 2>/dev/null         || iptables -t nat -A POSTROUTING -s "$CUSTOMER_CIDR" -o "$OVPN_IF" -j MASQUERADE
 }
 
 while true; do

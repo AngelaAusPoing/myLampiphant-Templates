@@ -180,3 +180,26 @@ requires a DNS name (not an IP).
   Docker host at the network gateway (e.g. `172.23.0.1`: sshd, Traefik 443).
   Services bound to `127.0.0.1` on the host are not reachable directly; use
   `ssh -L` over the tunnel or publish them on the gateway address.
+
+## Fixed client address and host access (backup target over the tunnel)
+
+A client that is a *server* in the tunnel (e.g. a Synology running restic's
+rest-server, dialling in as OpenVPN client) needs a fixed tunnel address and the
+host must be able to reach it:
+
+```
+ovpnadmin.sh add-client synology
+ovpnadmin.sh set-client-ip synology 10.51.1.200      # ccd/<name>: ifconfig-push, no customer-net route
+ovpnadmin.sh export-client synology <dir> --split    # + ca.crt, crt, key, tc.key, *-noinline.ovpn (DSM)
+```
+
+- `patch-config.sh` enables `client-config-dir ccd` (relative, under `/etc/openvpn/server`)
+  and `keepalive 10 60`.
+- `ovpn-firewall.sh` (in the container) masquerades traffic from the customer network
+  *into* the tunnel (client sees the server's tunnel address 10.51.<n>.1 as source) and
+  no longer forwards between VPN clients.
+- `ovpn-hostroute.sh` + `<stack>-hostroute.service` (written by `install.sh`) keep a host
+  route `10.51.<n>.0/24 via <container IP>`. With `SPRW_OVPN_HOST_ACCESS_NETWORKS` (Docker
+  networks, e.g. `backup_default`) and `SPRW_OVPN_HOST_ACCESS_DST` (tunnel destinations)
+  in the persistent config, those networks may reach the destinations (own `DOCKER-USER`
+  and nat chains, host masquerade). ufw is not touched.

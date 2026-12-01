@@ -30,7 +30,7 @@ OVPN_MASK="${OVPN_MASK:-255.255.255.0}"
 tmp="$(mktemp)"
 # Drop full-tunnel pushes and any previous myLampiphant route/marker lines;
 # they are rewritten below.
-grep -v -E '^push "redirect-gateway|^# myLampiphant:|^push "route |^push "dhcp-option DNS|^push "block-outside-dns|^push "block-ipv6|^push "ifconfig-ipv6|^cipher |^data-ciphers |^tls-version-min ' "$CONF" > "$tmp" || true
+grep -v -E '^keepalive |^client-config-dir |^push "redirect-gateway|^# myLampiphant:|^push "route |^push "dhcp-option DNS|^push "block-outside-dns|^push "block-ipv6|^push "ifconfig-ipv6|^cipher |^data-ciphers |^tls-version-min ' "$CONF" > "$tmp" || true
 
 # Replace the VPN subnet (image default is 10.8.0.0/24).
 if grep -qE '^server ' "$tmp"; then
@@ -59,12 +59,21 @@ fi
     echo "cipher AES-256-GCM"
     echo "data-ciphers AES-256-GCM:CHACHA20-POLY1305"
     echo "tls-version-min 1.2"
+    # Dead peers are detected after 60 s (server and, via push, clients).
+    echo "keepalive 10 60"
+    # Per-client settings (fixed tunnel IP, route overrides) live in
+    # <data>/server/ccd/<client common name>; created by ovpnadmin.sh set-client-ip.
+    # Relative path: resolved from the working directory /etc/openvpn/server, which
+    # stays readable after OpenVPN drops privileges to nobody.
+    echo "client-config-dir ccd"
     if [ -n "${CUSTOMER_NET:-}" ] && [ -n "${CUSTOMER_MASK:-}" ]; then
         printf 'push "route %s %s"\n' "$CUSTOMER_NET" "$CUSTOMER_MASK"
     fi
     # The VPN subnet itself needs no pushed route (topology subnet adds it).
 } >> "$tmp"
 
+mkdir -p "$(dirname "$CONF")/ccd"
+chmod 755 "$(dirname "$CONF")/ccd"
 cat "$tmp" > "$CONF"
 rm -f "$tmp"
 echo "patch-config: applied subnet ${OVPN_NET}/${OVPN_MASK} and split-tunnel routes."

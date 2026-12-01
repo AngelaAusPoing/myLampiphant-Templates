@@ -23,6 +23,13 @@ Usage: ovpnadmin.sh <command> [args]
                              is created, the auto-created first cert is revoked.
   export-client <name> <dir> Copy <name>.ovpn into <dir> (chmod 600). Never printed.
                              For tcp443_tls also writes a stunnel client config and README.
+  set-client-ip <name> <ip>  Fixed tunnel address for a client (ccd/ifconfig-push), no
+                             route/DNS/gateway pushes for it other than the tunnel net.
+                             Takes effect when the client reconnects. Use .200-.250.
+  export-client <name> <dir> --split
+                             Also write ca.crt, <name>.crt, <name>.key, tc.key and
+                             <name>-noinline.ovpn (profile without inline blocks) for
+                             clients that cannot import inline certificates (DSM).
   revoke-client <name>       Revoke a client certificate (no confirmation prompt).
   revoke-initial             Revoke the auto-created first cert (${SPRW_OVPN_CLIENT_NAME:-initial})
                              if at least one other issued client exists.
@@ -193,6 +200,73 @@ STUNNEL
     echo "Wrote TLS bundle under ${dest}: ${name}.ovpn, ${name}-stunnel.conf, ${name}-TLS-README.txt (profiles not printed)."
 }
 
+write_split_bundle() {
+    # Separate PEM files plus a profile without inline blocks (DSM VPN client).
+    local name="$1" conf="$2" dest="$3"
+    umask 077
+    extract() { awk -v t="$1" '$0=="<"t">"{on=1;next} $0=="</"t">"{on=0} on' "$conf"; }
+    extract ca > "${dest}/ca.crt"
+    extract cert | sed -n '/-----BEGIN CERTIFICATE-----/,/-----END CERTIFICATE-----/p' > "${dest}/${name}.crt"
+    extract key > "${dest}/${name}.key"
+    extract tls-crypt > "${dest}/tc.key"
+    awk '/^<(ca|cert|key|tls-crypt|tls-auth)>$/{skip=1} !skip{print} /^<\/(ca|cert|key|tls-crypt|tls-auth)>$/{skip=0}' "$conf" > "${dest}/${name}-noinline.ovpn"
+    chmod 600 "${dest}/ca.crt" "${dest}/${name}.crt" "${dest}/${name}.key" "${dest}/tc.key" "${dest}/${name}-noinline.ovpn"
+    echo "Wrote split bundle in ${dest}: ca.crt ${name}.crt ${name}.key tc.key ${name}-noinline.ovpn (not printed)."
+}
+
+cmd_set_client_ip() {
+    local name="${1:-}" ip="${2:-}"
+    if [ -z "$name" ] || [ -z "$ip" ]; then
+        echo "ERROR: usage: ovpnadmin.sh set-client-ip <name> <ip>" >&2
+        exit 1
+    fi
+    load_runtime_conf
+    local conf="${SPRW__DATA_DIR}/scripts/firewall.conf"
+    local net mask cnet cmask
+    net="$(grep -E '^OVPN_NET=' "$conf" | cut -d= -f2)"
+    mask="$(grep -E '^OVPN_MASK=' "$conf" | cut -d= -f2)"
+    cnet="$(grep -E '^CUSTOMER_NET=' "$conf" | cut -d= -f2)"
+    cmask="$(grep -E '^CUSTOMER_MASK=' "$conf" | cut -d= -f2)"
+    if ! [[ "$name" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+        echo "ERROR: invalid client name." >&2; exit 1
+    fi
+    if ! issued_crt "$name"; then
+        echo "ERROR: client ${name} does not exist (add-client first)." >&2; exit 1
+    fi
+    if ! [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
+        echo "ERROR: invalid IPv4 address." >&2; exit 1
+    fi
+    local prefix="${net%.*}."
+    if [ "${ip%.*}." != "$prefix" ] || [ "${mask}" != "255.255.255.0" ]; then
+        echo "ERROR: ${ip} is not inside ${net}/24." >&2; exit 1
+    fi
+    local last="${ip##*.}"
+    if [ "$last" -lt 2 ] || [ "$last" -gt 254 ]; then
+        echo "ERROR: host part must be 2..254 (.1 is the server)." >&2; exit 1
+    fi
+    local ccd="${SPRW__DATA_DIR}/data/server/ccd"
+    mkdir -p "$ccd"; chmod 755 "$ccd"
+    local f
+    for f in "$ccd"/*; do
+        [ -f "$f" ] || continue
+        [ "$(basename "$f")" = "$name" ] && continue
+        if grep -qE "^ifconfig-push ${ip} " "$f"; then
+            echo "ERROR: ${ip} is already assigned to $(basename "$f")." >&2; exit 1
+        fi
+    done
+    umask 022
+    cat > "${ccd}/${name}" <<CCD
+# myLampiphant: fixed tunnel address for ${name}. Written by ovpnadmin.sh set-client-ip.
+ifconfig-push ${ip} ${mask}
+# No route into the customer Docker network for this client (it only talks to the server).
+push-remove "route ${cnet} ${cmask}"
+push-remove "redirect-gateway"
+push-remove "dhcp-option"
+CCD
+    chmod 644 "${ccd}/${name}"
+    echo "Client ${name}: fixed tunnel address ${ip} (applies at its next (re)connect)."
+}
+
 cmd_export_client() {
     local name="${1:-}"
     local dest="${2:-}"
@@ -233,6 +307,9 @@ cmd_export_client() {
     # Same crypto as the server (idempotent; the first profile was written by the image with AES-128-GCM).
     sed -i -E -e '/^cipher /d' -e '/^data-ciphers /d' -e '/^tls-version-min /d' "$conf"
     sed -i -E '0,/^auth SHA256/s//auth SHA256\ncipher AES-256-GCM\ndata-ciphers AES-256-GCM:CHACHA20-POLY1305\ntls-version-min 1.2/' "$conf"
+    if [ "${3:-}" = "--split" ]; then
+        write_split_bundle "$name" "$conf" "$dest"
+    fi
     if [ "$SPRW_OVPN_TRANSPORT" = "tcp443_tls" ]; then
         if ! write_tls_bundle "$name" "$conf" "$dest"; then
             rm -f "$conf"
@@ -313,6 +390,7 @@ cmd_status() {
 cmd="${1:-}"
 shift || true
 case "$cmd" in
+    set-client-ip)   cmd_set_client_ip "$@" ;;
     add-client)      cmd_add_client "$@" ;;
     export-client)   cmd_export_client "$@" ;;
     revoke-client)   cmd_revoke_client "$@" ;;
