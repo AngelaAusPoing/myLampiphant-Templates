@@ -72,7 +72,7 @@ if [ -z "$SPRW__HOMER_LINK" ] || [[ "$SPRW__HOMER_LINK" == *'!!'* ]]; then
 fi
 
 if [ -z "$SPRW_NAVIDROME_IMAGE" ] || [[ "$SPRW_NAVIDROME_IMAGE" == *'!!'* ]]; then
-	SPRW_NAVIDROME_IMAGE=deluan/navidrome:0.64.2
+	SPRW_NAVIDROME_IMAGE=deluan/navidrome:0.65.0
 fi
 if [ -z "$SPRW_NAVIDROME_MEM_LIMIT" ] || [[ "$SPRW_NAVIDROME_MEM_LIMIT" == *'!!'* ]]; then
 	SPRW_NAVIDROME_MEM_LIMIT=256m

@@ -1,7 +1,7 @@
 # diagramsnet (draw.io)
 
 Per-customer draw.io editor: stack `diagramsnet_c_<customer>`, default domain `draw.<domain>`.
-Image: `jgraph/drawio:32.6.10` (official, linux/amd64 + linux/arm64). No database, no data volume.
+Image: `jgraph/drawio:32.7.7` (official, linux/amd64 + linux/arm64). No database, no data volume.
 
 Why per customer: the editor is stateless (diagrams are saved by the browser, as a download or in
 the storage the user picks), so a second instance per domain would only cost RAM.

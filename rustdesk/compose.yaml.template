@@ -11,7 +11,7 @@
 # edit, edit the template or the persistent config.
 services:
   hbbs:
-    image: ${SPRW_RUSTDESK_IMAGE:-rustdesk/rustdesk-server:latest}
+    image: ${SPRW_RUSTDESK_IMAGE:-rustdesk/rustdesk-server:1.1.16}
     container_name: ${SPRW__STACKNAME:-rustdesk_c_customer_directory}_hbbs
     restart: unless-stopped
     mem_limit: ${SPRW_RUSTDESK_MEM_LIMIT:-64m}
@@ -42,7 +42,7 @@ services:
       - hbbr
 
   hbbr:
-    image: ${SPRW_RUSTDESK_IMAGE:-rustdesk/rustdesk-server:latest}
+    image: ${SPRW_RUSTDESK_IMAGE:-rustdesk/rustdesk-server:1.1.16}
     container_name: ${SPRW__STACKNAME:-rustdesk_c_customer_directory}_hbbr
     restart: unless-stopped
     mem_limit: ${SPRW_RUSTDESK_MEM_LIMIT:-64m}

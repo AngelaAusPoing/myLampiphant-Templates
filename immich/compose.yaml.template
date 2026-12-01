@@ -20,7 +20,7 @@
 # server joins proxy-shared and customer-net.
 services:
   immich-server:
-    image: ${SPRW_IMMICH_IMAGE:-ghcr.io/immich-app/immich-server:v3.4.1}
+    image: ${SPRW_IMMICH_IMAGE:-ghcr.io/immich-app/immich-server:v3.4.2}
     container_name: ${SPRW__STACKNAME:-immich_c_customer_directory}
     restart: unless-stopped
     mem_limit: ${SPRW_IMMICH_MEM_LIMIT:-1024m}
@@ -76,7 +76,7 @@ services:
 {%- if SPRW_IMMICH_ML_ENABLED == "true" %}
 
   immich-machine-learning:
-    image: ${SPRW_IMMICH_ML_IMAGE:-ghcr.io/immich-app/immich-machine-learning:v3.4.1}
+    image: ${SPRW_IMMICH_ML_IMAGE:-ghcr.io/immich-app/immich-machine-learning:v3.4.2}
     container_name: ${SPRW__STACKNAME:-immich_c_customer_directory}_ml
     restart: unless-stopped
     mem_limit: ${SPRW_IMMICH_ML_MEM_LIMIT:-1536m}

@@ -34,7 +34,7 @@ SPRW__HOMER_ICON='fas fa-desktop'
 SPRW__HOMER_GROUP='Apps'
 
 # App-specific variables (SPRW_RUSTDESK_*)
-SPRW_RUSTDESK_IMAGE='!!RUSTDESK_IMAGE!!'            # official rustdesk-server image (multi-arch)
+SPRW_RUSTDESK_IMAGE='!!RUSTDESK_IMAGE!!'            # official rustdesk-server image, pinned (linux/amd64, linux/arm64, linux/arm/v7)
 SPRW_RUSTDESK_MEM_LIMIT='!!RUSTDESK_MEM_LIMIT!!'    # compose mem_limit per container (e.g. 64m)
 SPRW_RUSTDESK_TIMEZONE='!!TIMEZONE!!'
 SPRW_RUSTDESK_ENCRYPTED_ONLY='!!RUSTDESK_ENCRYPTED_ONLY!!'  # true or false
@@ -57,7 +57,7 @@ if [ -z "$SPRW__HOMER_LINK" ] || [ "$SPRW__HOMER_LINK" = '!!HOMER_LINK!!' ]; the
 fi
 
 if [ -z "$SPRW_RUSTDESK_IMAGE" ] || [ "$SPRW_RUSTDESK_IMAGE" = '!!RUSTDESK_IMAGE!!' ]; then
-	SPRW_RUSTDESK_IMAGE=rustdesk/rustdesk-server:latest
+	SPRW_RUSTDESK_IMAGE=rustdesk/rustdesk-server:1.1.16
 fi
 if [ -z "$SPRW_RUSTDESK_MEM_LIMIT" ] || [ "$SPRW_RUSTDESK_MEM_LIMIT" = '!!RUSTDESK_MEM_LIMIT!!' ]; then
 	SPRW_RUSTDESK_MEM_LIMIT=64m

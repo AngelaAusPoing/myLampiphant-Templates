@@ -5,7 +5,7 @@ SPRW__APPDOMAIN=!!APPDOMAIN!!
 SPRW__STACKNAME=!!STACKNAME!!
 
 # === Image and limits (defaults; override in persistent config) ===
-SPRW_NAVIDROME_IMAGE=deluan/navidrome:0.64.2
+SPRW_NAVIDROME_IMAGE=deluan/navidrome:0.65.0
 SPRW_NAVIDROME_MEM_LIMIT=256m
 SPRW_NAVIDROME_PUID=1000
 SPRW_NAVIDROME_PGID=1000

@@ -5,7 +5,7 @@ SPRW__APPDOMAIN=!!APPDOMAIN!!
 SPRW__STACKNAME=!!STACKNAME!!
 
 # === Image and memory limit (defaults; override in persistent config) ===
-SPRW_RUSTDESK_IMAGE=rustdesk/rustdesk-server:latest
+SPRW_RUSTDESK_IMAGE=rustdesk/rustdesk-server:1.1.16
 SPRW_RUSTDESK_MEM_LIMIT=64m
 SPRW_RUSTDESK_TIMEZONE=Europe/Berlin
 

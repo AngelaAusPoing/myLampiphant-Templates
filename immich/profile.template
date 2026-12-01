@@ -80,10 +80,10 @@ if [ -z "$SPRW__HOMER_LINK" ] || [[ "$SPRW__HOMER_LINK" == *'!!'* ]]; then
 fi
 
 if [ -z "$SPRW_IMMICH_IMAGE" ] || [[ "$SPRW_IMMICH_IMAGE" == *'!!'* ]]; then
-	SPRW_IMMICH_IMAGE=ghcr.io/immich-app/immich-server:v3.4.1
+	SPRW_IMMICH_IMAGE=ghcr.io/immich-app/immich-server:v3.4.2
 fi
 if [ -z "$SPRW_IMMICH_ML_IMAGE" ] || [[ "$SPRW_IMMICH_ML_IMAGE" == *'!!'* ]]; then
-	SPRW_IMMICH_ML_IMAGE=ghcr.io/immich-app/immich-machine-learning:v3.4.1
+	SPRW_IMMICH_ML_IMAGE=ghcr.io/immich-app/immich-machine-learning:v3.4.2
 fi
 if [ -z "$SPRW_IMMICH_REDIS_IMAGE" ] || [[ "$SPRW_IMMICH_REDIS_IMAGE" == *'!!'* ]]; then
 	SPRW_IMMICH_REDIS_IMAGE=valkey/valkey:9.0.7-alpine

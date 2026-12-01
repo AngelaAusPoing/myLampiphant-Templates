@@ -13,7 +13,7 @@
 #             the Subsonic API (/rest) stays reachable for apps with their own login.
 services:
   navidrome:
-    image: ${SPRW_NAVIDROME_IMAGE:-deluan/navidrome:0.64.2}
+    image: ${SPRW_NAVIDROME_IMAGE:-deluan/navidrome:0.65.0}
     container_name: ${SPRW__STACKNAME:-navidrome_c_customer_directory}
     restart: unless-stopped
     user: "${SPRW_NAVIDROME_PUID:-1000}:${SPRW_NAVIDROME_PGID:-1000}"
