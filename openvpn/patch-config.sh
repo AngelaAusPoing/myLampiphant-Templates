@@ -30,7 +30,7 @@ OVPN_MASK="${OVPN_MASK:-255.255.255.0}"
 tmp="$(mktemp)"
 # Drop full-tunnel pushes and any previous myLampiphant route/marker lines;
 # they are rewritten below.
-grep -v -E '^push "redirect-gateway|^# myLampiphant:|^push "route ' "$CONF" > "$tmp" || true
+grep -v -E '^push "redirect-gateway|^# myLampiphant:|^push "route |^push "dhcp-option DNS|^push "block-outside-dns|^push "block-ipv6|^push "ifconfig-ipv6|^cipher |^data-ciphers |^tls-version-min ' "$CONF" > "$tmp" || true
 
 # Replace the VPN subnet (image default is 10.8.0.0/24).
 if grep -qE '^server ' "$tmp"; then
@@ -52,14 +52,26 @@ fi
 
 {
     echo "# myLampiphant: split-tunnel and custom subnet (patched, do not add redirect-gateway)"
+    # Modern crypto: AEAD only (AES-256-GCM, ChaCha20-Poly1305), TLS >= 1.2.
+    # The image default (AES-128-GCM) and its full-tunnel pushes (DNS,
+    # block-outside-dns, IPv6) are removed above: with a split tunnel they
+    # would break name resolution on the client.
+    echo "cipher AES-256-GCM"
+    echo "data-ciphers AES-256-GCM:CHACHA20-POLY1305"
+    echo "tls-version-min 1.2"
     if [ -n "${CUSTOMER_NET:-}" ] && [ -n "${CUSTOMER_MASK:-}" ]; then
         printf 'push "route %s %s"\n' "$CUSTOMER_NET" "$CUSTOMER_MASK"
     fi
-    if [ -n "${OVPN_NET:-}" ] && [ -n "${OVPN_MASK:-}" ]; then
-        printf 'push "route %s %s"\n' "$OVPN_NET" "$OVPN_MASK"
-    fi
+    # The VPN subnet itself needs no pushed route (topology subnet adds it).
 } >> "$tmp"
 
 cat "$tmp" > "$CONF"
 rm -f "$tmp"
 echo "patch-config: applied subnet ${OVPN_NET}/${OVPN_MASK} and split-tunnel routes."
+
+# Client profiles created later by ovpn_manage start from client-common.txt.
+CC=/etc/openvpn/server/client-common.txt
+if [ -f "$CC" ]; then
+    sed -i -E -e '/^cipher /d' -e '/^data-ciphers /d' -e '/^tls-version-min /d' "$CC"
+    printf 'cipher AES-256-GCM\ndata-ciphers AES-256-GCM:CHACHA20-POLY1305\ntls-version-min 1.2\n' >> "$CC"
+fi

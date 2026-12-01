@@ -53,7 +53,7 @@ if [ -z "$SPRW__LETSENCRYPT_METHOD" ] || [[ "$SPRW__LETSENCRYPT_METHOD" == *'!!'
 	SPRW__LETSENCRYPT_METHOD=acme
 fi
 if [ -z "$SPRW_OVPN_IMAGE" ] || [[ "$SPRW_OVPN_IMAGE" == *'!!'* ]]; then
-	SPRW_OVPN_IMAGE=hwdsl2/openvpn-server:latest@sha256:5b47bd53222328322f2af9984acfe42b91ab23f76c3dbc4086b53d4fc8325030
+	SPRW_OVPN_IMAGE=hwdsl2/openvpn-server:latest@sha256:d48ed3372b0bb0761de965f9e24177213baeb68a353b61311d9d0992553c5cca
 fi
 if [ -z "$SPRW_OVPN_TRANSPORT" ] || [[ "$SPRW_OVPN_TRANSPORT" == *'!!'* ]]; then
 	SPRW_OVPN_TRANSPORT=udp1194

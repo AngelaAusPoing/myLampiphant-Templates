@@ -230,6 +230,9 @@ cmd_export_client() {
         exit 1
     fi
     chmod 600 "$conf"
+    # Same crypto as the server (idempotent; the first profile was written by the image with AES-128-GCM).
+    sed -i -E -e '/^cipher /d' -e '/^data-ciphers /d' -e '/^tls-version-min /d' "$conf"
+    sed -i -E '0,/^auth SHA256/s//auth SHA256\ncipher AES-256-GCM\ndata-ciphers AES-256-GCM:CHACHA20-POLY1305\ntls-version-min 1.2/' "$conf"
     if [ "$SPRW_OVPN_TRANSPORT" = "tcp443_tls" ]; then
         if ! write_tls_bundle "$name" "$conf" "$dest"; then
             rm -f "$conf"

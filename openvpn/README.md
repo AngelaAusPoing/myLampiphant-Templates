@@ -8,10 +8,12 @@ rebind host port 443, or install/configure sslh.
 ## Image
 
 `hwdsl2/openvpn-server` pinned to the multi-arch digest of `latest` as of
-2026-11-09 (UTC):
+2026-12-01 (UTC; OpenVPN 2.6.23, OpenSSL 3.5). The image only has a `latest` tag and
+old digests disappear on rebuild: when a pull of the pinned digest fails, pin the
+new one in `profile.template`:
 
 ```
-hwdsl2/openvpn-server:latest@sha256:5b47bd53222328322f2af9984acfe42b91ab23f76c3dbc4086b53d4fc8325030
+hwdsl2/openvpn-server:latest@sha256:d48ed3372b0bb0761de965f9e24177213baeb68a353b61311d9d0992553c5cca
 ```
 
 Why this image:
@@ -160,3 +162,21 @@ requires a DNS name (not an IP).
   `tcp443_tls` accepted as desktop-first, with UDP/WireGuard on mobile?
 - Default hostname `vpn.<customer DOMAIN>`: ok, or should each customer
   pick a name up front?
+
+## Notes from the first live install (2026-12-01)
+
+- First install of a customer: seed `SPRW_OVPN_SUBNET_INDEX`, `SPRW_OVPN_IPV4_CIDR`
+  and `SPRW_OVPN_ENDPOINT` in the persistent config (or pass `--var`) before
+  `app.sh openvpn add`. app.sh otherwise bakes unresolved `!!...!!` text into
+  `install.sh` (same behaviour as the wireguard template). Use the index the
+  customer already has in `vpn-subnets.conf`, so OpenVPN and WireGuard share `<n>`.
+- The image script resets `PATH` and ends with `exec openvpn`, so a PATH shim is
+  ignored. `entrypoint.sh` now runs a patched copy of the image script whose
+  final `exec` goes through `openvpn-shim.sh`.
+- The image pushes full-tunnel DNS (`dhcp-option DNS`, `block-outside-dns`) and
+  IPv6 settings. `patch-config.sh` removes them: with a split tunnel they cut
+  name resolution on Windows. Only the customer network is pushed as a route.
+- Reachability from the tunnel: the customer network (`c_<customer>-net`) and the
+  Docker host at the network gateway (e.g. `172.23.0.1`: sshd, Traefik 443).
+  Services bound to `127.0.0.1` on the host are not reachable directly; use
+  `ssh -L` over the tunnel or publish them on the gateway address.
