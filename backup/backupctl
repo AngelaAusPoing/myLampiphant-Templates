@@ -6,6 +6,9 @@
 # the filtered Docker socket proxy and stores everything in restic repositories.
 # Targets are defined in <data_dir>/targets/<target>.conf (no secrets); the
 # repository password is <secrets_dir>/<target>.pw (or <target>.<customer>.pw).
+# Optional target keys: REPOSITORY (may contain {customer}), CUSTOMERS, KEEP_DAILY/WEEKLY/MONTHLY,
+# APPEND_ONLY=true (forget is skipped). Backend credentials (RESTIC_REST_USERNAME/PASSWORD, ...)
+# go into <secrets_dir>/<target>.env.
 #
 # Never prints secrets: passwords are read by restic from files, database
 # passwords are read inside the database container from its own environment.
@@ -139,6 +142,9 @@ select_repo() {
             if [ -n "$val" ]; then export "$key=$val"; fi
         done
     fi
+    # APPEND_ONLY=true: the target (e.g. rest-server --append-only) cannot delete data,
+    # so forget/prune must not be run from here (done locally on the target).
+    TARGET_APPEND_ONLY="$(conf_value "$f" APPEND_ONLY)"
     TARGET_KEEP_DAILY="$(conf_value "$f" KEEP_DAILY)";     TARGET_KEEP_DAILY="${TARGET_KEEP_DAILY:-$KEEP_DAILY}"
     TARGET_KEEP_WEEKLY="$(conf_value "$f" KEEP_WEEKLY)";   TARGET_KEEP_WEEKLY="${TARGET_KEEP_WEEKLY:-$KEEP_WEEKLY}"
     TARGET_KEEP_MONTHLY="$(conf_value "$f" KEEP_MONTHLY)"; TARGET_KEEP_MONTHLY="${TARGET_KEEP_MONTHLY:-$KEEP_MONTHLY}"
@@ -415,6 +421,10 @@ cmd_forget() {
         customer_allowed "$c" || continue
         select_repo "$c"
         repo_exists || continue
+        if [ "${TARGET_APPEND_ONLY,,}" = "true" ]; then
+            log "[$c] target ${TARGET} is append-only: forget/prune skipped (retention runs on the target itself)"
+            continue
+        fi
         log "[$c] retention daily=${TARGET_KEEP_DAILY} weekly=${TARGET_KEEP_WEEKLY} monthly=${TARGET_KEEP_MONTHLY}"
         restic forget --group-by host,paths --keep-daily "$TARGET_KEEP_DAILY" \
             --keep-weekly "$TARGET_KEEP_WEEKLY" --keep-monthly "$TARGET_KEEP_MONTHLY" --prune
