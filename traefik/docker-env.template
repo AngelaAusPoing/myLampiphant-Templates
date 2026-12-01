@@ -1,0 +1,11 @@
+# === Variables (traefik) ===
+# Written next to compose.yaml. No passwords, keys, hashes or tokens belong here.
+CUSTOMER=!!CUSTOMER!!
+STACKNAME=!!STACKNAME!!
+APPDOMAIN=!!APPDOMAIN!!
+
+# === traefik (non-secret) ===
+TRAEFIK_IMAGE=!!TRAEFIK_IMAGE!!
+DASHBOARD_ACCESS=!!DASHBOARD_ACCESS!!
+LOG_LEVEL=!!LOG_LEVEL!!
+TIMEZONE=!!TIMEZONE!!

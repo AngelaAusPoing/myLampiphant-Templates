@@ -1,0 +1,122 @@
+#!/bin/bash
+# Default variables for the host app "komodo" (Komodo Core + Periphery + MongoDB)
+#
+# Komodo is part of the core: app.sh deploys every other app through the Komodo
+# API, so Komodo itself is installed by core-bootstrap/bootstrap.sh with
+# "docker compose". The bootstrap renders the same templates as app.sh and
+# writes this profile ONCE to <data_root>/_host_/_config_/komodo.env
+# (persistent config). Change values there, not in generated files.
+#
+# Host-level app: customer "_host_", stack/compose project "komodo".
+# No passwords or keys in this file: install.sh generates them into
+# <SECRETS_DIR>/komodo.env (0600) and derives per-container env files
+# in <SECRETS_DIR>/komodo/ (0600). They are never sent to Komodo.
+
+# The following variables are read by app.sh / bootstrap.sh
+SPRW__APP_NAME='komodo'
+SPRW__APP_PREFIX='KOMODO'
+
+# Global Jinja2 / env
+SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'                 # true = UI reachable from everywhere, false = IPALLOW_RANGES only
+
+# App-specific variables (SPRW_KOMODO_*)
+SPRW_KOMODO_VERSION='!!KOMODO_VERSION!!'                     # pinned Komodo image tag (core + periphery), e.g. 2.3.4
+SPRW_KOMODO_MONGO_IMAGE='!!MONGO_IMAGE!!'                    # pinned MongoDB image; never downgrade an existing database
+SPRW_KOMODO_TITLE='!!TITLE!!'                                # browser tab title
+SPRW_KOMODO_ADMIN_USER='!!ADMIN_USER!!'                      # first admin (password generated, change it after the first login)
+SPRW_KOMODO_DB_USER='!!DB_USER!!'                            # MongoDB root user (must match an existing database)
+SPRW_KOMODO_SERVER_NAME='!!SERVER_NAME!!'                    # name of the first server in Komodo
+SPRW_KOMODO_CONNECTION='!!CONNECTION!!'                      # passkey (Core -> Periphery, v1 compatible) | keys (Periphery -> Core, v2 key pairs)
+SPRW_KOMODO_DISABLE_SIGNUP='!!DISABLE_SIGNUP!!'              # true = no self registration on the login page
+SPRW_KOMODO_JWT_TTL='!!JWT_TTL!!'                            # 1-hr | 12-hr | 1-day | 3-day | 1-wk | 2-wk
+SPRW_KOMODO_MONITORING_INTERVAL='!!MONITORING_INTERVAL!!'    # e.g. 15-sec
+SPRW_KOMODO_RESOURCE_POLL_INTERVAL='!!RESOURCE_POLL_INTERVAL!!'  # e.g. 1-hr
+SPRW_KOMODO_IPALLOW_RANGES='!!IPALLOW_RANGES!!'              # EXTERNAL_ACCESS=false: allowed source ranges
+SPRW_KOMODO_TIMEZONE='!!TIMEZONE!!'
+SPRW_KOMODO_PROXY_NETWORK='!!PROXY_NETWORK!!'                # shared Traefik network
+SPRW_KOMODO_INTERNAL_NETWORK='!!INTERNAL_NETWORK!!'          # internal network Core / Periphery / MongoDB
+SPRW_KOMODO_SECRETS_DIR='!!SECRETS_DIR!!'                    # host-only secret storage (0700)
+SPRW_KOMODO_PROJECT_DIR='!!PROJECT_DIR!!'                    # mounted into Periphery (build contexts of app stacks)
+SPRW_KOMODO_PROJECT_DATA_DIR='!!PROJECT_DATA_DIR!!'          # mounted into Periphery (data of app stacks)
+
+# ------------------------------------------------------------------------------------------------
+# Do not manually edit the lines below, change the values above instead (defaults for empty values).
+if [ -z "$SPRW__EXTERNAL_ACCESS" ] || [[ "$SPRW__EXTERNAL_ACCESS" == *'!!'* ]]; then
+	SPRW__EXTERNAL_ACCESS=true
+fi
+if [ -z "$SPRW_KOMODO_VERSION" ] || [[ "$SPRW_KOMODO_VERSION" == *'!!'* ]]; then
+	SPRW_KOMODO_VERSION=2.3.4
+fi
+if [ -z "$SPRW_KOMODO_MONGO_IMAGE" ] || [[ "$SPRW_KOMODO_MONGO_IMAGE" == *'!!'* ]]; then
+	SPRW_KOMODO_MONGO_IMAGE=mongo:8.2
+fi
+if [ -z "$SPRW_KOMODO_TITLE" ] || [[ "$SPRW_KOMODO_TITLE" == *'!!'* ]]; then
+	SPRW_KOMODO_TITLE=Komodo
+fi
+if [ -z "$SPRW_KOMODO_ADMIN_USER" ] || [[ "$SPRW_KOMODO_ADMIN_USER" == *'!!'* ]]; then
+	SPRW_KOMODO_ADMIN_USER=admin
+fi
+if [ -z "$SPRW_KOMODO_DB_USER" ] || [[ "$SPRW_KOMODO_DB_USER" == *'!!'* ]]; then
+	SPRW_KOMODO_DB_USER=komodo
+fi
+if [ -z "$SPRW_KOMODO_SERVER_NAME" ] || [[ "$SPRW_KOMODO_SERVER_NAME" == *'!!'* ]]; then
+	SPRW_KOMODO_SERVER_NAME=Local
+fi
+if [ -z "$SPRW_KOMODO_CONNECTION" ] || [[ "$SPRW_KOMODO_CONNECTION" == *'!!'* ]]; then
+	SPRW_KOMODO_CONNECTION=passkey
+fi
+if [ -z "$SPRW_KOMODO_DISABLE_SIGNUP" ] || [[ "$SPRW_KOMODO_DISABLE_SIGNUP" == *'!!'* ]]; then
+	SPRW_KOMODO_DISABLE_SIGNUP=true
+fi
+if [ -z "$SPRW_KOMODO_JWT_TTL" ] || [[ "$SPRW_KOMODO_JWT_TTL" == *'!!'* ]]; then
+	SPRW_KOMODO_JWT_TTL=1-day
+fi
+if [ -z "$SPRW_KOMODO_MONITORING_INTERVAL" ] || [[ "$SPRW_KOMODO_MONITORING_INTERVAL" == *'!!'* ]]; then
+	SPRW_KOMODO_MONITORING_INTERVAL=15-sec
+fi
+if [ -z "$SPRW_KOMODO_RESOURCE_POLL_INTERVAL" ] || [[ "$SPRW_KOMODO_RESOURCE_POLL_INTERVAL" == *'!!'* ]]; then
+	SPRW_KOMODO_RESOURCE_POLL_INTERVAL=1-hr
+fi
+if [ -z "$SPRW_KOMODO_IPALLOW_RANGES" ] || [[ "$SPRW_KOMODO_IPALLOW_RANGES" == *'!!'* ]]; then
+	SPRW_KOMODO_IPALLOW_RANGES=10.50.0.0/16,10.8.0.0/24
+fi
+if [ -z "$SPRW_KOMODO_TIMEZONE" ] || [[ "$SPRW_KOMODO_TIMEZONE" == *'!!'* ]]; then
+	SPRW_KOMODO_TIMEZONE=Europe/Berlin
+fi
+if [ -z "$SPRW_KOMODO_PROXY_NETWORK" ] || [[ "$SPRW_KOMODO_PROXY_NETWORK" == *'!!'* ]]; then
+	SPRW_KOMODO_PROXY_NETWORK=proxy-shared
+fi
+if [ -z "$SPRW_KOMODO_INTERNAL_NETWORK" ] || [[ "$SPRW_KOMODO_INTERNAL_NETWORK" == *'!!'* ]]; then
+	SPRW_KOMODO_INTERNAL_NETWORK=komodo-internal
+fi
+if [ -z "$SPRW_KOMODO_SECRETS_DIR" ] || [[ "$SPRW_KOMODO_SECRETS_DIR" == *'!!'* ]]; then
+	SPRW_KOMODO_SECRETS_DIR=/opt/docker/_secrets_
+fi
+if [ -z "$SPRW_KOMODO_PROJECT_DIR" ] || [[ "$SPRW_KOMODO_PROJECT_DIR" == *'!!'* ]]; then
+	SPRW_KOMODO_PROJECT_DIR=/opt/docker
+fi
+if [ -z "$SPRW_KOMODO_PROJECT_DATA_DIR" ] || [[ "$SPRW_KOMODO_PROJECT_DATA_DIR" == *'!!'* ]]; then
+	SPRW_KOMODO_PROJECT_DATA_DIR=/opt/docker-data
+fi
+
+# ------------------------------------------------------------------------------------------------
+# Bridge for app.sh: placeholders are resolved by their bare name.
+EXTERNAL_ACCESS=$SPRW__EXTERNAL_ACCESS
+KOMODO_VERSION=$SPRW_KOMODO_VERSION
+MONGO_IMAGE=$SPRW_KOMODO_MONGO_IMAGE
+TITLE=$SPRW_KOMODO_TITLE
+ADMIN_USER=$SPRW_KOMODO_ADMIN_USER
+DB_USER=$SPRW_KOMODO_DB_USER
+SERVER_NAME=$SPRW_KOMODO_SERVER_NAME
+CONNECTION=$SPRW_KOMODO_CONNECTION
+DISABLE_SIGNUP=$SPRW_KOMODO_DISABLE_SIGNUP
+JWT_TTL=$SPRW_KOMODO_JWT_TTL
+MONITORING_INTERVAL=$SPRW_KOMODO_MONITORING_INTERVAL
+RESOURCE_POLL_INTERVAL=$SPRW_KOMODO_RESOURCE_POLL_INTERVAL
+IPALLOW_RANGES=$SPRW_KOMODO_IPALLOW_RANGES
+TIMEZONE=$SPRW_KOMODO_TIMEZONE
+PROXY_NETWORK=$SPRW_KOMODO_PROXY_NETWORK
+INTERNAL_NETWORK=$SPRW_KOMODO_INTERNAL_NETWORK
+SECRETS_DIR=$SPRW_KOMODO_SECRETS_DIR
+PROJECT_DIR=$SPRW_KOMODO_PROJECT_DIR
+PROJECT_DATA_DIR=$SPRW_KOMODO_PROJECT_DATA_DIR

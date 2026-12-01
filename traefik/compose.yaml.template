@@ -1,0 +1,54 @@
+# App "traefik" - compose template (host app, stack "traefik")
+# Reverse proxy for all apps: HTTP -> HTTPS redirect, Let's Encrypt (HTTP-01),
+# Docker provider (only containers with traefik.enable=true) and file provider
+# (!!COMPOSE_DIR!!/dynamic, middlewares for the dashboard).
+#
+# Core app: started by core-bootstrap/bootstrap.sh with "docker compose" before
+# Komodo exists. Generated from _templates_/traefik/compose.yaml.template -
+# do not edit, edit the template or the persistent config.
+#
+# Options (Docusaurus buttons / Jinja2):
+#   DASHBOARD_ACCESS: public-auth | vpn-only | off
+#     public-auth = dashboard at https://!!APPDOMAIN!! with basic auth, rate limit, security headers
+#     vpn-only    = the same, plus an IP allow list (IPALLOW_RANGES, e.g. the VPN subnet)
+#     off         = no dashboard router (api.dashboard=false in traefik.yml)
+services:
+  traefik:
+    image: !!TRAEFIK_IMAGE!!
+    container_name: !!STACKNAME!!
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - TZ=!!TIMEZONE!!
+    volumes:
+      - !!COMPOSE_DIR!!/traefik.yml:/traefik.yml:ro
+      - !!COMPOSE_DIR!!/dynamic:/etc/traefik/dynamic:ro
+      - !!DATA_DIR!!:/letsencrypt
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - proxy-shared
+    labels:
+      # Komodo must not stop the proxy with "stop all containers".
+      - "komodo.skip=true"
+      {%- if DASHBOARD_ACCESS == "public-auth" %}
+      - "traefik.enable=true"
+      - "traefik.http.routers.!!STACKNAME!!.rule=Host(`!!APPDOMAIN!!`)"
+      - "traefik.http.routers.!!STACKNAME!!.entrypoints=websecure"
+      - "traefik.http.routers.!!STACKNAME!!.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.!!STACKNAME!!.service=api@internal"
+      - "traefik.http.routers.!!STACKNAME!!.middlewares=dashboard-auth@file,dashboard-ratelimit@file,dashboard-headers@file"
+      {%- elif DASHBOARD_ACCESS == "vpn-only" %}
+      - "traefik.enable=true"
+      - "traefik.http.routers.!!STACKNAME!!.rule=Host(`!!APPDOMAIN!!`)"
+      - "traefik.http.routers.!!STACKNAME!!.entrypoints=websecure"
+      - "traefik.http.routers.!!STACKNAME!!.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.!!STACKNAME!!.service=api@internal"
+      - "traefik.http.routers.!!STACKNAME!!.middlewares=dashboard-ipallow@file,dashboard-auth@file,dashboard-ratelimit@file,dashboard-headers@file"
+      {%- endif %}
+
+networks:
+  proxy-shared:
+    external: true
+    name: !!PROXY_NETWORK!!

@@ -1,0 +1,14 @@
+# === Variables (komodo) ===
+# Written next to compose.yaml. No passwords, keys or tokens belong here:
+# secrets are in !!SECRETS_DIR!!/komodo/*.env (env_file in compose.yaml).
+CUSTOMER=!!CUSTOMER!!
+STACKNAME=!!STACKNAME!!
+APPDOMAIN=!!APPDOMAIN!!
+
+# === komodo (non-secret) ===
+KOMODO_VERSION=!!KOMODO_VERSION!!
+MONGO_IMAGE=!!MONGO_IMAGE!!
+SERVER_NAME=!!SERVER_NAME!!
+CONNECTION=!!CONNECTION!!
+EXTERNAL_ACCESS=!!EXTERNAL_ACCESS!!
+TIMEZONE=!!TIMEZONE!!

@@ -1,0 +1,126 @@
+#!/bin/bash
+# install.sh for the host app "komodo" - generated from _templates_/komodo/install.sh.template
+# (by core-bootstrap/bootstrap.sh on the first install, later also by app.sh).
+#
+# Prepares the host BEFORE the stack starts:
+#   - directories and the internal Docker network
+#   - secrets: generated once into <SECRETS_DIR>/komodo.env (0600), never overwritten
+#   - per-container env files in <SECRETS_DIR>/komodo/ (0600), derived from komodo.env
+# Secrets are never printed and never written to compose.yaml or .env.
+set -euo pipefail
+umask 077
+
+stackname="!!STACKNAME!!"
+compose_dir="!!COMPOSE_DIR!!"
+data_dir="!!DATA_DIR!!"
+appdomain="!!APPDOMAIN!!"
+db_user="!!DB_USER!!"
+connection="!!CONNECTION!!"
+proxy_network="!!PROXY_NETWORK!!"
+internal_network="!!INTERNAL_NETWORK!!"
+secrets_dir="!!SECRETS_DIR!!"
+master="${secrets_dir}/komodo.env"
+derived_dir="${secrets_dir}/komodo"
+
+echo "Preparing ${stackname} (https://${appdomain}, connection: ${connection}) ..."
+
+# ---------------------------------------------------------------------------
+# 1. Refuse to continue with unresolved placeholders
+# ---------------------------------------------------------------------------
+missing=0
+for v in stackname compose_dir data_dir appdomain db_user connection proxy_network \
+         internal_network secrets_dir; do
+    val="${!v}"
+    if [ -z "$val" ] || [[ "$val" == *'!!'* ]]; then
+        echo "ERROR: ${v} is not set (placeholder unresolved)." >&2
+        missing=1
+    fi
+done
+case "$connection" in
+    passkey|keys) ;;
+    *) echo "ERROR: CONNECTION must be passkey or keys." >&2; missing=1 ;;
+esac
+[ "$missing" -eq 0 ] || exit 1
+
+# ---------------------------------------------------------------------------
+# 2. Directories and networks
+# ---------------------------------------------------------------------------
+mkdir -p "$compose_dir" "$secrets_dir" "$derived_dir"
+mkdir -p "$data_dir"/{mongodb,mongodb-config,keys,backups,syncs,periphery}
+chmod 700 "$secrets_dir" "$derived_dir" "$data_dir/keys"
+
+if ! docker network inspect "$internal_network" >/dev/null 2>&1; then
+    # Internal bridge: Core, Periphery and MongoDB talk to each other, no route to the internet.
+    docker network create --driver bridge --internal "$internal_network" >/dev/null
+    echo "Created Docker network ${internal_network} (internal bridge)"
+fi
+if ! docker network inspect "$proxy_network" >/dev/null 2>&1; then
+    echo "ERROR: Docker network ${proxy_network} is missing. Install traefik first." >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# 3. Master secret file (only missing values are added, nothing is overwritten)
+# ---------------------------------------------------------------------------
+read_secret() {
+    grep -E "^$1=" "$master" 2>/dev/null | head -1 | cut -d= -f2-
+}
+new_secret() {
+    openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-"$1"
+}
+touch "$master"
+chmod 600 "$master"
+for pair in KOMODO_DB_PASSWORD:32 KOMODO_INIT_ADMIN_PASSWORD:24 KOMODO_JWT_SECRET:48 \
+            KOMODO_WEBHOOK_SECRET:48 KOMODO_PASSKEY:48; do
+    name="${pair%%:*}"
+    len="${pair##*:}"
+    if [ -z "$(read_secret "$name")" ]; then
+        printf '%s=%s\n' "$name" "$(new_secret "$len")" >> "$master"
+        echo "Generated ${name} in ${master}"
+    fi
+done
+
+# ---------------------------------------------------------------------------
+# 4. Per-container env files (rewritten from the master file, 0600)
+# ---------------------------------------------------------------------------
+write_env() {
+    local dst="$1"
+    local tmp
+    tmp="$(mktemp)"
+    cat > "$tmp"
+    chmod 600 "$tmp"
+    if [ -f "$dst" ] && cmp -s "$tmp" "$dst"; then
+        rm -f "$tmp"
+    else
+        mv -f "$tmp" "$dst"
+        echo "Written: ${dst}"
+    fi
+}
+
+write_env "$derived_dir/mongo.env" <<ENV
+MONGO_INITDB_ROOT_USERNAME=${db_user}
+MONGO_INITDB_ROOT_PASSWORD=$(read_secret KOMODO_DB_PASSWORD)
+ENV
+
+{
+    echo "KOMODO_DATABASE_USERNAME=${db_user}"
+    echo "KOMODO_DATABASE_PASSWORD=$(read_secret KOMODO_DB_PASSWORD)"
+    echo "KOMODO_INIT_ADMIN_PASSWORD=$(read_secret KOMODO_INIT_ADMIN_PASSWORD)"
+    echo "KOMODO_JWT_SECRET=$(read_secret KOMODO_JWT_SECRET)"
+    echo "KOMODO_WEBHOOK_SECRET=$(read_secret KOMODO_WEBHOOK_SECRET)"
+    if [ "$connection" = "passkey" ]; then
+        echo "KOMODO_PASSKEY=$(read_secret KOMODO_PASSKEY)"
+    fi
+} | write_env "$derived_dir/core.env"
+
+{
+    echo "# periphery secrets"
+    if [ "$connection" = "passkey" ]; then
+        echo "PERIPHERY_PASSKEYS=$(read_secret KOMODO_PASSKEY)"
+    fi
+} | write_env "$derived_dir/periphery.env"
+
+echo "✅ Host preparation done for ${stackname}"
+echo "📁 Data: ${data_dir}"
+echo "🔑 First login: user from the persistent config, initial password: grep KOMODO_INIT_ADMIN_PASSWORD ${master}"
+echo "   Change the password in the Komodo UI after the first login."

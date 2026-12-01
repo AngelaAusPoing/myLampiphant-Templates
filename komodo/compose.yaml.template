@@ -1,0 +1,114 @@
+# App "komodo" - compose template (host app, compose project "komodo")
+# Komodo Core (web UI + API), Komodo Periphery (agent on this host) and MongoDB.
+#
+# Core app: started by core-bootstrap/bootstrap.sh with "docker compose" (app.sh
+# needs a running Komodo). Komodo does not manage its own stack: all containers
+# carry komodo.skip. Generated from _templates_/komodo/compose.yaml.template -
+# do not edit, edit the template or the persistent config.
+#
+# Secrets are NOT in this file or in .env: env_file entries point to
+# !!SECRETS_DIR!!/komodo/*.env (0600), created by install.sh.
+#
+# Options (Docusaurus buttons / Jinja2):
+#   CONNECTION:      passkey | keys
+#     passkey = Core connects to Periphery (https://periphery:8120) with a shared passkey (v1 compatible)
+#     keys    = Periphery connects to Core (ws://core:9120) with key pairs in !!DATA_DIR!!/keys
+#   EXTERNAL_ACCESS: true | false   (false = UI only from IPALLOW_RANGES, e.g. VPN)
+services:
+  mongo:
+    image: !!MONGO_IMAGE!!
+    restart: unless-stopped
+    command: --quiet --wiredTigerCacheSizeGB 0.25
+    env_file:
+      - !!SECRETS_DIR!!/komodo/mongo.env
+    volumes:
+      - !!DATA_DIR!!/mongodb:/data/db
+      - !!DATA_DIR!!/mongodb-config:/data/configdb
+    networks:
+      - komodo-internal
+    labels:
+      komodo.skip: "true"
+
+  core:
+    image: ghcr.io/moghtech/komodo-core:!!KOMODO_VERSION!!
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    env_file:
+      - !!SECRETS_DIR!!/komodo/core.env
+    environment:
+      TZ: "!!TIMEZONE!!"
+      KOMODO_DATABASE_ADDRESS: mongo:27017
+      KOMODO_HOST: https://!!APPDOMAIN!!
+      KOMODO_TITLE: "!!TITLE!!"
+      KOMODO_LOCAL_AUTH: "true"
+      KOMODO_INIT_ADMIN_USERNAME: "!!ADMIN_USER!!"
+      KOMODO_DISABLE_USER_REGISTRATION: "!!DISABLE_SIGNUP!!"
+      KOMODO_FIRST_SERVER_NAME: "!!SERVER_NAME!!"
+      {%- if CONNECTION == "passkey" %}
+      KOMODO_FIRST_SERVER_ADDRESS: https://periphery:8120
+      {%- elif CONNECTION == "keys" %}
+      KOMODO_PERIPHERY_PUBLIC_KEY: file:/config/keys/periphery.pub
+      {%- endif %}
+      KOMODO_JWT_TTL: "!!JWT_TTL!!"
+      KOMODO_MONITORING_INTERVAL: "!!MONITORING_INTERVAL!!"
+      KOMODO_RESOURCE_POLL_INTERVAL: "!!RESOURCE_POLL_INTERVAL!!"
+    volumes:
+      - !!DATA_DIR!!/keys:/config/keys
+      - !!DATA_DIR!!/backups:/backups
+      - !!DATA_DIR!!/syncs:/syncs
+    networks:
+      - proxy-shared
+      - komodo-internal
+    labels:
+      komodo.skip: "true"
+      traefik.enable: "true"
+      traefik.docker.network: "!!PROXY_NETWORK!!"
+      traefik.http.routers.!!STACKNAME!!.rule: "Host(`!!APPDOMAIN!!`)"
+      traefik.http.routers.!!STACKNAME!!.entrypoints: "websecure"
+      traefik.http.routers.!!STACKNAME!!.tls.certresolver: "letsencrypt"
+      traefik.http.routers.!!STACKNAME!!.service: "!!STACKNAME!!"
+      traefik.http.services.!!STACKNAME!!.loadbalancer.server.port: "9120"
+      {%- if EXTERNAL_ACCESS == "false" %}
+      traefik.http.middlewares.!!STACKNAME!!-ipallow.ipallowlist.sourcerange: "!!IPALLOW_RANGES!!"
+      traefik.http.routers.!!STACKNAME!!.middlewares: "!!STACKNAME!!-ipallow"
+      {%- endif %}
+
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:!!KOMODO_VERSION!!
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - core
+    env_file:
+      - !!SECRETS_DIR!!/komodo/periphery.env
+    environment:
+      TZ: "!!TIMEZONE!!"
+      PERIPHERY_ROOT_DIRECTORY: /etc/komodo
+      PERIPHERY_INCLUDE_DISK_MOUNTS: /etc/hostname
+      {%- if CONNECTION == "keys" %}
+      PERIPHERY_CORE_ADDRESS: ws://core:9120
+      PERIPHERY_CONNECT_AS: "!!SERVER_NAME!!"
+      PERIPHERY_CORE_PUBLIC_KEYS: file:/config/keys/core.pub
+      {%- endif %}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc:/proc
+      - !!DATA_DIR!!/keys:/config/keys
+      - !!DATA_DIR!!/periphery:/etc/komodo
+      # App stacks use absolute paths below these roots (e.g. build contexts).
+      - !!PROJECT_DIR!!:!!PROJECT_DIR!!
+      - !!PROJECT_DATA_DIR!!:!!PROJECT_DATA_DIR!!
+    networks:
+      - komodo-internal
+    labels:
+      komodo.skip: "true"
+
+networks:
+  proxy-shared:
+    external: true
+    name: !!PROXY_NETWORK!!
+  komodo-internal:
+    external: true
+    name: !!INTERNAL_NETWORK!!
