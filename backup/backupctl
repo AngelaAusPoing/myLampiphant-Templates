@@ -1,0 +1,553 @@
+#!/bin/bash
+# backupctl - backup runner of the host app "backup" (restic).
+#
+# Reads the per-stack backup specs <spec_root>/<customer>/_backup_/<stack>.yaml
+# (rendered by app.sh from <app>/backup.yaml.template), dumps databases through
+# the filtered Docker socket proxy and stores everything in restic repositories.
+# Targets are defined in <data_dir>/targets/<target>.conf (no secrets); the
+# repository password is <secrets_dir>/<target>.pw (or <target>.<customer>.pw).
+#
+# Never prints secrets: passwords are read by restic from files, database
+# passwords are read inside the database container from its own environment.
+set -euo pipefail
+umask 077
+
+DATA_DIR="${BACKUP_DATA_DIR:-/opt/docker-data/_host_/backup}"
+SPEC_ROOT="${BACKUP_SPEC_ROOT:-/opt/docker-data}"
+SECRETS_DIR="${BACKUP_SECRETS_DIR:-/run/secrets/backup}"
+KEEP_DAILY="${BACKUP_KEEP_DAILY:-7}"
+KEEP_WEEKLY="${BACKUP_KEEP_WEEKLY:-4}"
+KEEP_MONTHLY="${BACKUP_KEEP_MONTHLY:-12}"
+CHECK_SUBSET="${BACKUP_CHECK_SUBSET:-5%}"
+export RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-${DATA_DIR}/cache}"
+export RESTIC_PROGRESS_FPS="${RESTIC_PROGRESS_FPS:-0.016}"
+HOST_ID="${BACKUP_HOST_ID:-}"
+if [ -z "$HOST_ID" ] && [ -r /run/host-hostname ]; then
+    HOST_ID="$(tr -d '[:space:]' < /run/host-hostname)"
+fi
+HOST_ID="${HOST_ID:-backup-host}"
+
+NAME_RE='^[A-Za-z0-9][A-Za-z0-9_.-]*$'
+
+log()  { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
+warn() { printf '%s WARN %s\n' "$(date '+%F %T')" "$*" >&2; }
+die()  { printf '%s ERROR %s\n' "$(date '+%F %T')" "$*" >&2; exit 1; }
+
+usage() {
+    cat <<'HELP'
+Usage: backupctl <command> [options]
+
+Commands:
+  specs                                  list and validate all backup specs
+  init     --target T [--customer C]     create the restic repository (once per customer)
+  run      --target T [--customer C] [--stack S] [--dry-run]
+                                         dump databases and back up all enabled specs
+  snapshots --target T --customer C [--stack S]
+  forget   --target T [--customer C]     apply retention (keep daily/weekly/monthly) and prune
+  check    --target T [--customer C] [--subset 5%]
+  restore  --target T --customer C --stack S [--run ID|latest]
+                                         restore into <data_dir>/restore/ (never into live data)
+  restore-test --target T --customer C --stack S [--keep]
+                                         restore the latest run into a temp dir and verify it
+  proxy-allowlist                        print the socket-proxy allowlist for the specs (used by pre-deploy.sh)
+  idle                                   keep the container running (default)
+HELP
+}
+
+# ---------------------------------------------------------------- arguments
+TARGET=""; CUSTOMER=""; STACK=""; DRY_RUN=0; RUN_ID="latest"; KEEP_TEST=0
+parse_args() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --target)   TARGET="${2:-}"; shift 2 ;;
+            --customer) CUSTOMER="${2:-}"; shift 2 ;;
+            --stack)    STACK="${2:-}"; shift 2 ;;
+            --run)      RUN_ID="${2:-}"; shift 2 ;;
+            --subset)   CHECK_SUBSET="${2:-}"; shift 2 ;;
+            --dry-run)  DRY_RUN=1; shift ;;
+            --keep)     KEEP_TEST=1; shift ;;
+            *) die "unknown option: $1" ;;
+        esac
+    done
+    for v in TARGET CUSTOMER STACK; do
+        if [ -n "${!v}" ] && ! [[ "${!v}" =~ $NAME_RE ]]; then
+            die "invalid value for ${v,,}: ${!v}"
+        fi
+    done
+    [[ "$RUN_ID" == latest || "$RUN_ID" =~ ^[0-9]{8}T[0-9]{6}$ ]] || die "invalid run id: $RUN_ID"
+}
+
+need_target() { [ -n "$TARGET" ] || die "--target is required"; }
+need_customer() { [ -n "$CUSTOMER" ] || die "--customer is required"; }
+
+# ------------------------------------------------------------------ targets
+# <data_dir>/targets/<target>.conf: KEY=VALUE lines, parsed (never sourced).
+conf_value() {
+    local file="$1" key="$2"
+    { grep -E "^${key}=" "$file" 2>/dev/null || true; } | tail -1 | cut -d= -f2- | sed -e "s/^['\"]//" -e "s/['\"]$//"
+}
+
+target_conf() {
+    local f="${DATA_DIR}/targets/${TARGET}.conf"
+    [ -f "$f" ] || die "target ${TARGET} not found (${f})"
+    echo "$f"
+}
+
+target_customers() {
+    local f list
+    f="$(target_conf)"
+    list="$(conf_value "$f" CUSTOMERS)"
+    echo "${list:-*}"
+}
+
+customer_allowed() {
+    local c="$1" list item
+    list="$(target_customers)"
+    [ "$list" = "*" ] && return 0
+    IFS=',' read -ra items <<< "$list"
+    for item in "${items[@]}"; do
+        item="${item// /}"
+        [ "$item" = "$c" ] && return 0
+    done
+    return 1
+}
+
+# Sets RESTIC_REPOSITORY / RESTIC_PASSWORD_FILE and allowed backend credentials for one customer.
+select_repo() {
+    local c="$1" f repo pw cred key val
+    f="$(target_conf)"
+    repo="$(conf_value "$f" REPOSITORY)"
+    [ -n "$repo" ] || die "REPOSITORY missing in ${f}"
+    repo="${repo//\{customer\}/$c}"
+    if [[ "$repo" == /* ]]; then
+        case "$repo" in
+            "${DATA_DIR}"/*|/mnt/backup/*) ;;
+            *) die "local repository must be below ${DATA_DIR} or /mnt/backup: ${repo}" ;;
+        esac
+    fi
+    pw="${SECRETS_DIR}/${TARGET}.${c}.pw"
+    [ -f "$pw" ] || pw="${SECRETS_DIR}/${TARGET}.pw"
+    [ -s "$pw" ] || die "no repository password file for target ${TARGET} (expected ${SECRETS_DIR}/${TARGET}.pw)"
+    export RESTIC_REPOSITORY="$repo"
+    export RESTIC_PASSWORD_FILE="$pw"
+    unset RESTIC_PASSWORD
+    cred="${SECRETS_DIR}/${TARGET}.env"
+    if [ -f "$cred" ]; then
+        for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION B2_ACCOUNT_ID B2_ACCOUNT_KEY \
+                   RESTIC_REST_USERNAME RESTIC_REST_PASSWORD; do
+            val="$(conf_value "$cred" "$key")"
+            if [ -n "$val" ]; then export "$key=$val"; fi
+        done
+    fi
+    TARGET_KEEP_DAILY="$(conf_value "$f" KEEP_DAILY)";     TARGET_KEEP_DAILY="${TARGET_KEEP_DAILY:-$KEEP_DAILY}"
+    TARGET_KEEP_WEEKLY="$(conf_value "$f" KEEP_WEEKLY)";   TARGET_KEEP_WEEKLY="${TARGET_KEEP_WEEKLY:-$KEEP_WEEKLY}"
+    TARGET_KEEP_MONTHLY="$(conf_value "$f" KEEP_MONTHLY)"; TARGET_KEEP_MONTHLY="${TARGET_KEEP_MONTHLY:-$KEEP_MONTHLY}"
+}
+
+repo_label() {
+    # Repository location without credentials (for logs).
+    printf '%s' "$RESTIC_REPOSITORY" | sed -E 's#(://)[^/@]+@#\1***@#'
+}
+
+repo_exists() { restic cat config >/dev/null 2>&1; }
+
+# Healthchecks-compatible ping: <secrets_dir>/<target>.healthcheck holds the ping URL.
+hc_ping() {
+    local suffix="$1" url_file="${SECRETS_DIR}/${TARGET}.healthcheck" url
+    [ -f "$url_file" ] || return 0
+    url="$(head -1 "$url_file" | tr -d '[:space:]')"
+    [ -n "$url" ] || return 0
+    curl -fsS -m 10 --retry 3 -o /dev/null "${url}${suffix}" || warn "healthcheck ping failed"
+}
+
+# -------------------------------------------------------------------- specs
+# Prints "customer<TAB>stack<TAB>file" for every spec (optionally filtered).
+list_spec_files() {
+    local f c s
+    for f in "${SPEC_ROOT}"/*/_backup_/*.yaml; do
+        [ -f "$f" ] || continue
+        c="$(basename "$(dirname "$(dirname "$f")")")"
+        s="$(basename "$f" .yaml)"
+        [ -n "$CUSTOMER" ] && [ "$c" != "$CUSTOMER" ] && continue
+        [ -n "$STACK" ] && [ "$s" != "$STACK" ] && continue
+        printf '%s\t%s\t%s\n' "$c" "$s" "$f"
+    done
+}
+
+spec_json() { yq -o=json '.' "$1"; }
+
+# Validates one spec; prints problems, returns 1 if invalid.
+validate_spec() {
+    local c="$1" s="$2" f="$3" j bad=0 p
+    if ! j="$(spec_json "$f" 2>/dev/null)"; then
+        echo "  invalid YAML"; return 1
+    fi
+    [ "$(jq -r '.version // empty' <<< "$j")" = "1" ] || { echo "  version must be 1"; bad=1; }
+    [ "$(jq -r '.stack // empty' <<< "$j")" = "$s" ] || { echo "  stack must equal the file name ($s)"; bad=1; }
+    [ "$(jq -r '.customer // empty' <<< "$j")" = "$c" ] || { echo "  customer must equal the directory ($c)"; bad=1; }
+    case "$(jq -r '.consistency // "dump"' <<< "$j")" in
+        dump|stop|none) ;;
+        *) echo "  consistency must be dump, stop or none"; bad=1 ;;
+    esac
+    while IFS= read -r p; do
+        [ -z "$p" ] && continue
+        case "$p" in
+            "${SPEC_ROOT}/${c}/"*) ;;
+            *) echo "  path outside ${SPEC_ROOT}/${c}/: $p"; bad=1; continue ;;
+        esac
+        [[ "$p" == *..* ]] && { echo "  path must not contain '..': $p"; bad=1; }
+        [ -e "$p" ] || echo "  warning: path does not exist: $p"
+    done < <(jq -r '.paths[]? // empty' <<< "$j")
+    [ "$(jq -r '(.paths // []) | length' <<< "$j")" -gt 0 ] || [ "$(jq -r '(.dumps // []) | length' <<< "$j")" -gt 0 ] \
+        || { echo "  nothing to back up (no paths, no dumps)"; bad=1; }
+    while IFS=$'\t' read -r name type container db; do
+        [ -z "$name" ] && continue
+        [[ "$name" =~ $NAME_RE ]] || { echo "  dump name invalid: $name"; bad=1; }
+        [[ "$container" =~ $NAME_RE ]] || { echo "  dump container invalid: $container"; bad=1; }
+        [[ "$db" =~ $NAME_RE ]] || { echo "  dump database invalid: $db"; bad=1; }
+        case "$type" in mysql|mariadb|postgres) ;; *) echo "  dump type invalid: $type"; bad=1 ;; esac
+    done < <(jq -r '.dumps[]? | [.name, .type, .container, .database] | @tsv' <<< "$j")
+    while IFS= read -r v; do
+        [ -z "$v" ] && continue
+        [[ "$v" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "  env variable name invalid: $v"; bad=1; }
+    done < <(jq -r '.dumps[]? | (.user_env // empty), (.password_env // empty)' <<< "$j")
+    while IFS= read -r v; do
+        [ -z "$v" ] && continue
+        [[ "$v" =~ $NAME_RE ]] || { echo "  stop container invalid: $v"; bad=1; }
+    done < <(jq -r '.stop[]? // empty' <<< "$j")
+    return "$bad"
+}
+
+cmd_specs() {
+    local c s f j out rc=0 n=0
+    while IFS=$'\t' read -r c s f; do
+        n=$((n + 1))
+        j="$(spec_json "$f" 2>/dev/null || echo '{}')"
+        printf '%-20s %-40s enabled=%s consistency=%s paths=%s dumps=%s\n' "$c" "$s" \
+            "$(jq -r 'if .enabled == false then "false" else "true" end' <<< "$j")" \
+            "$(jq -r '.consistency // "dump"' <<< "$j")" \
+            "$(jq -r '(.paths // []) | length' <<< "$j")" \
+            "$(jq -r '(.dumps // []) | length' <<< "$j")"
+        if ! out="$(validate_spec "$c" "$s" "$f")"; then rc=1; fi
+        [ -n "$out" ] && printf '%s\n' "$out"
+    done < <(list_spec_files)
+    [ "$n" -gt 0 ] || warn "no backup specs found under ${SPEC_ROOT}/*/_backup_/"
+    return "$rc"
+}
+
+# -------------------------------------------------------------------- dumps
+# Shell snippets run INSIDE the database container. They read the password from
+# the container's own environment (variable name in BK_PW_ENV) and pass it to
+# the client through a temporary 0600 option file, never on a command line.
+MYSQL_DUMP_SH='set -e
+umask 077
+f=$(mktemp)
+trap '"'"'rm -f "$f"'"'"' EXIT INT TERM
+u="${BK_USER:-}"; if [ -n "${BK_USER_ENV:-}" ]; then u=$(printenv "$BK_USER_ENV" || true); fi
+p=""; if [ -n "${BK_PW_ENV:-}" ]; then p=$(printenv "$BK_PW_ENV" || true); fi
+pe=$(printf "%s" "$p" | sed -e "s/\\\\/\\\\\\\\/g" -e "s/\"/\\\\\"/g")
+printf "[client]\nuser=%s\npassword=\"%s\"\n" "$u" "$pe" > "$f"
+unset p pe
+if [ "$BK_TYPE" = "mariadb" ]; then
+  bin=$(command -v mariadb-dump || command -v mysqldump); extra=""
+else
+  bin=mysqldump; extra="--set-gtid-purged=OFF"
+fi
+"$bin" --defaults-extra-file="$f" --single-transaction --quick --routines --triggers --events --hex-blob --no-tablespaces $extra --databases "$BK_DB"'
+
+POSTGRES_DUMP_SH='set -e
+u="${BK_USER:-postgres}"; if [ -n "${BK_USER_ENV:-}" ]; then u=$(printenv "$BK_USER_ENV" || true); fi
+if [ -n "${BK_PW_ENV:-}" ]; then PGPASSWORD=$(printenv "$BK_PW_ENV" || true); export PGPASSWORD; fi
+exec pg_dump --no-password -U "$u" -d "$BK_DB"'
+
+PROBE_SH='command -v mysqldump >/dev/null 2>&1 || command -v mariadb-dump >/dev/null 2>&1 || command -v pg_dump >/dev/null 2>&1'
+
+dump_exec_args() {
+    # $1 = dump JSON object; prints docker exec arguments one per line (NUL-free).
+    local d="$1"
+    printf '%s\n' exec \
+        -e "BK_TYPE=$(jq -r '.type' <<< "$d")" \
+        -e "BK_DB=$(jq -r '.database' <<< "$d")" \
+        -e "BK_USER=$(jq -r '.user // empty' <<< "$d")" \
+        -e "BK_USER_ENV=$(jq -r '.user_env // empty' <<< "$d")" \
+        -e "BK_PW_ENV=$(jq -r '.password_env // empty' <<< "$d")" \
+        "$(jq -r '.container' <<< "$d")"
+}
+
+container_running() {
+    [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null || true)" = "true" ]
+}
+
+# ---------------------------------------------------------------------- run
+backup_stack() {
+    local c="$1" s="$2" f="$3" j app consistency run tags d name type container script
+    local -a args paths excludes stopped=()
+    j="$(spec_json "$f")"
+    if [ "$(jq -r 'if .enabled == false then "false" else "true" end' <<< "$j")" = "false" ]; then
+        log "[$c/$s] disabled in spec - skipped"; return 0
+    fi
+    app="$(jq -r '.app // "unknown"' <<< "$j")"
+    consistency="$(jq -r '.consistency // "dump"' <<< "$j")"
+    run="$(date +%Y%m%dT%H%M%S)"
+    tags="customer=${c},stack=${s},app=${app},run=${run}"
+    mapfile -t paths < <(jq -r '.paths[]? // empty' <<< "$j")
+    mapfile -t excludes < <(jq -r '.exclude[]? // empty' <<< "$j")
+    local start=$SECONDS
+
+    # 1. database dumps (streamed into restic, no temporary files on the host)
+    while IFS= read -r d; do
+        [ -z "$d" ] && continue
+        name="$(jq -r '.name' <<< "$d")"; type="$(jq -r '.type' <<< "$d")"; container="$(jq -r '.container' <<< "$d")"
+        container_running "$container" || die "[$c/$s] dump ${name}: container ${container} is not running (or not allowed by the socket proxy - redeploy the backup app after adding specs)"
+        case "$type" in
+            mysql|mariadb) script="$MYSQL_DUMP_SH" ;;
+            postgres)      script="$POSTGRES_DUMP_SH" ;;
+        esac
+        mapfile -t args < <(dump_exec_args "$d")
+        if [ "$DRY_RUN" = "1" ]; then
+            docker exec "$container" sh -c "$PROBE_SH" || die "[$c/$s] dump ${name}: no dump tool in ${container}"
+            log "[$c/$s] dry-run: would dump ${type} database $(jq -r '.database' <<< "$d") from ${container} to /dumps/${c}/${s}/${name}.sql"
+            continue
+        fi
+        log "[$c/$s] dumping ${type} database ${name} from ${container} ..."
+        restic backup --host "$HOST_ID" --tag "${tags},part=dump" \
+            --stdin-from-command --stdin-filename "/dumps/${c}/${s}/${name}.sql" \
+            -- docker "${args[@]}" sh -c "$script"
+    done < <(jq -c '.dumps[]? // empty' <<< "$j")
+
+    # 2. optional stop (consistency=stop); always restarted, even on error
+    if [ "$consistency" = "stop" ] && [ "$DRY_RUN" = "0" ]; then
+        mapfile -t stopped < <(jq -r '.stop[]? // empty' <<< "$j")
+        if [ "${#stopped[@]}" -gt 0 ]; then
+            # shellcheck disable=SC2064
+            trap "docker start ${stopped[*]} >/dev/null || true" EXIT
+            log "[$c/$s] stopping ${stopped[*]} ..."
+            docker stop "${stopped[@]}" >/dev/null
+        fi
+    fi
+
+    # 3. files
+    if [ "${#paths[@]}" -gt 0 ]; then
+        local -a existing=() exargs=()
+        local p x
+        for p in "${paths[@]}"; do
+            if [ -e "$p" ]; then existing+=("$p"); else warn "[$c/$s] path missing, skipped: $p"; fi
+        done
+        for x in "${excludes[@]}"; do exargs+=(--exclude "$x"); done
+        if [ "${#existing[@]}" -gt 0 ]; then
+            if [ "$DRY_RUN" = "1" ]; then
+                log "[$c/$s] dry-run: files ${existing[*]}"
+                restic backup --dry-run --host "$HOST_ID" --tag "${tags},part=files" "${exargs[@]}" "${existing[@]}"
+            else
+                log "[$c/$s] backing up files ..."
+                restic backup --host "$HOST_ID" --tag "${tags},part=files" "${exargs[@]}" "${existing[@]}"
+            fi
+        fi
+    fi
+
+    if [ "${#stopped[@]}" -gt 0 ]; then
+        log "[$c/$s] starting ${stopped[*]} ..."
+        docker start "${stopped[@]}" >/dev/null
+        trap - EXIT
+    fi
+    log "[$c/$s] done in $((SECONDS - start))s (run ${run})"
+}
+
+with_lock() {
+    mkdir -p "$DATA_DIR"
+    exec 9>"${DATA_DIR}/.backupctl.lock"
+    flock -n 9 || die "another backupctl run is active"
+}
+
+customers_of_specs() { list_spec_files | cut -f1 | sort -u; }
+
+cmd_init() {
+    need_target
+    local c
+    for c in ${CUSTOMER:-$(customers_of_specs)}; do
+        customer_allowed "$c" || continue
+        select_repo "$c"
+        if repo_exists; then
+            log "[$c] repository exists: $(repo_label)"
+        else
+            [[ "$RESTIC_REPOSITORY" == /* ]] && mkdir -p "$(dirname "$RESTIC_REPOSITORY")"
+            log "[$c] creating repository $(repo_label) ..."
+            restic init >/dev/null
+            log "[$c] repository created"
+        fi
+    done
+}
+
+cmd_run() {
+    need_target
+    with_lock
+    local c s f out failed=0 start=$SECONDS
+    [ "$DRY_RUN" = "1" ] || hc_ping /start
+    while IFS=$'\t' read -r c s f; do
+        if ! customer_allowed "$c"; then continue; fi
+        if ! out="$(validate_spec "$c" "$s" "$f")"; then
+            printf '%s\n' "$out" >&2; warn "[$c/$s] invalid spec - skipped"; failed=1; continue
+        fi
+        select_repo "$c"
+        repo_exists || { warn "[$c] repository missing: run 'backupctl init --target ${TARGET} --customer ${c}'"; failed=1; continue; }
+        if ! ( backup_stack "$c" "$s" "$f" ); then failed=1; warn "[$c/$s] backup failed"; fi
+    done < <(list_spec_files)
+    log "run finished in $((SECONDS - start))s, status: $([ $failed = 0 ] && echo ok || echo FAILED)"
+    if [ "$DRY_RUN" = "0" ]; then
+        if [ "$failed" = "0" ]; then hc_ping ""; else hc_ping /fail; fi
+    fi
+    return "$failed"
+}
+
+cmd_snapshots() {
+    need_target; need_customer
+    select_repo "$CUSTOMER"
+    local -a filt=()
+    [ -n "$STACK" ] && filt=(--tag "stack=${STACK}")
+    restic snapshots --compact "${filt[@]}"
+}
+
+cmd_forget() {
+    need_target
+    with_lock
+    local c
+    for c in ${CUSTOMER:-$(customers_of_specs)}; do
+        customer_allowed "$c" || continue
+        select_repo "$c"
+        repo_exists || continue
+        log "[$c] retention daily=${TARGET_KEEP_DAILY} weekly=${TARGET_KEEP_WEEKLY} monthly=${TARGET_KEEP_MONTHLY}"
+        restic forget --group-by host,paths --keep-daily "$TARGET_KEEP_DAILY" \
+            --keep-weekly "$TARGET_KEEP_WEEKLY" --keep-monthly "$TARGET_KEEP_MONTHLY" --prune
+    done
+}
+
+cmd_check() {
+    need_target
+    local c
+    for c in ${CUSTOMER:-$(customers_of_specs)}; do
+        customer_allowed "$c" || continue
+        select_repo "$c"
+        repo_exists || continue
+        log "[$c] check (read-data-subset ${CHECK_SUBSET})"
+        restic check --read-data-subset "$CHECK_SUBSET"
+    done
+}
+
+# Finds the snapshots of one run: prints "id<TAB>part<TAB>run" lines.
+run_snapshots() {
+    local run="$RUN_ID" json
+    if [ "$run" = "latest" ]; then
+        json="$(restic snapshots --json --tag "stack=${STACK},part=files" --latest 1)"
+        run="$(jq -r '[.[] | .tags[] | select(startswith("run="))] | last // empty' <<< "$json")"
+        if [ -z "$run" ]; then
+            json="$(restic snapshots --json --tag "stack=${STACK}" --latest 1)"
+            run="$(jq -r '[.[] | .tags[] | select(startswith("run="))] | last // empty' <<< "$json")"
+        fi
+        run="${run#run=}"
+    fi
+    [ -n "$run" ] || die "no snapshots for stack ${STACK}"
+    restic snapshots --json --tag "stack=${STACK},${run:+run=$run}" \
+        | jq -r '.[] | [.short_id, ((.tags[] | select(startswith("part="))) // "part=?"), "'"$run"'"] | @tsv'
+}
+
+restore_run() {
+    local dest="$1" id part run n=0
+    mkdir -p "$dest"
+    while IFS=$'\t' read -r id part run; do
+        [ -z "$id" ] && continue
+        log "restoring snapshot ${id} (${part#part=}, run ${run}) to ${dest}"
+        restic restore "$id" --target "$dest" --verify
+        n=$((n + 1))
+        RESTORED_RUN="$run"
+    done < <(run_snapshots)
+    [ "$n" -gt 0 ] || die "nothing restored"
+}
+
+cmd_restore() {
+    need_target; need_customer; [ -n "$STACK" ] || die "--stack is required"
+    select_repo "$CUSTOMER"
+    local dest="${DATA_DIR}/restore/${CUSTOMER}/${STACK}-$(date +%Y%m%dT%H%M%S)"
+    RESTORED_RUN=""
+    restore_run "$dest"
+    chmod 700 "${DATA_DIR}/restore"
+    log "restored run ${RESTORED_RUN} to ${dest}"
+    log "files:  ${dest}${SPEC_ROOT}/${CUSTOMER}/..."
+    log "dumps:  ${dest}/dumps/${CUSTOMER}/${STACK}/"
+    log "live data was NOT changed. See the docs (restore procedure) for the next steps."
+}
+
+cmd_restore_test() {
+    need_target; need_customer; [ -n "$STACK" ] || die "--stack is required"
+    select_repo "$CUSTOMER"
+    local dest="${DATA_DIR}/restore/.test-${STACK}-$(date +%Y%m%dT%H%M%S)" rc=0 f last nfiles start=$SECONDS
+    RESTORED_RUN=""
+    restore_run "$dest"
+    nfiles="$(find "$dest" -type f | wc -l)"
+    log "restore-test: ${nfiles} files restored, $(du -sh "$dest" | cut -f1) (run ${RESTORED_RUN})"
+    for f in "$dest"/dumps/"$CUSTOMER"/"$STACK"/*.sql; do
+        [ -f "$f" ] || continue
+        if [ ! -s "$f" ]; then warn "dump empty: $f"; rc=1; continue; fi
+        last="$(tail -c 4096 "$f")"
+        if grep -qE 'Dump completed|PostgreSQL database dump complete' <<< "$last"; then
+            log "restore-test: dump $(basename "$f") complete ($(du -h "$f" | cut -f1), $(grep -c '^CREATE TABLE' "$f") tables)"
+        else
+            warn "dump incomplete (no end marker): $f"; rc=1
+        fi
+    done
+    if [ "$KEEP_TEST" = "1" ]; then
+        log "restore-test: kept ${dest}"
+    else
+        rm -rf "$dest"
+    fi
+    log "restore-test finished in $((SECONDS - start))s: $([ $rc = 0 ] && echo OK || echo FAILED)"
+    return "$rc"
+}
+
+
+# Prints the socket-proxy allowlist (env file) for all valid specs: exec only into
+# the dump containers, stop/start only for the containers listed under "stop".
+cmd_proxy_allowlist() {
+    local c s f j dump_names="" stop_names="" all="" n
+    while IFS=$'\t' read -r c s f; do
+        validate_spec "$c" "$s" "$f" >/dev/null 2>&1 || { warn "[$c/$s] invalid spec - not in allowlist"; continue; }
+        j="$(spec_json "$f")"
+        [ "$(jq -r 'if .enabled == false then "false" else "true" end' <<< "$j")" = "true" ] || continue
+        while IFS= read -r n; do [ -n "$n" ] && dump_names+="${n}"$'\n'; done < <(jq -r '.dumps[]?.container' <<< "$j")
+        if [ "$(jq -r '.consistency // "dump"' <<< "$j")" = "stop" ]; then
+            while IFS= read -r n; do [ -n "$n" ] && stop_names+="${n}"$'\n'; done < <(jq -r '.stop[]? // empty' <<< "$j")
+        fi
+    done < <(list_spec_files)
+    re_join() { sort -u | { grep -v '^$' || true; } | sed 's/\./\\./g' | paste -sd'|' -; }
+    dump_names="$(printf '%s' "$dump_names" | re_join)"
+    stop_names="$(printf '%s' "$stop_names" | re_join)"
+    all="$(printf '%s\n%s\n' "$dump_names" "$stop_names" | tr '|' '\n' | sort -u | grep -v '^$' | paste -sd'|' - || true)"
+    echo "# Generated by pre-deploy.sh (backup) from the backup specs - do not edit."
+    echo "SP_ALLOW_HEAD='(/_ping|/v1\.[0-9]+/_ping)'"
+    if [ -n "$all" ]; then
+        echo "SP_ALLOW_GET='(/_ping|/v1\.[0-9]+/(_ping|version|containers/(${all})/json|exec/[0-9a-f]{64}/json))'"
+    else
+        echo "SP_ALLOW_GET='(/_ping|/v1\.[0-9]+/(_ping|version))'"
+    fi
+    local -a post=()
+    [ -n "$dump_names" ] && post+=("/v1\\.[0-9]+/(containers/(${dump_names})/exec|exec/[0-9a-f]{64}/start)")
+    [ -n "$stop_names" ] && post+=("/v1\\.[0-9]+/containers/(${stop_names})/(stop|start)")
+    if [ "${#post[@]}" -ge 1 ]; then echo "SP_ALLOW_POST='${post[0]}'"; fi
+    if [ "${#post[@]}" -ge 2 ]; then echo "SP_ALLOW_POST_2='${post[1]}'"; fi
+}
+
+# --------------------------------------------------------------------- main
+cmd="${1:-idle}"; shift || true
+case "$cmd" in
+    idle)         exec sleep infinity ;;
+    help|-h|--help) usage ;;
+    specs)        parse_args "$@"; cmd_specs ;;
+    proxy-allowlist) parse_args "$@"; cmd_proxy_allowlist ;;
+    init)         parse_args "$@"; cmd_init ;;
+    run)          parse_args "$@"; cmd_run ;;
+    snapshots)    parse_args "$@"; cmd_snapshots ;;
+    forget)       parse_args "$@"; cmd_forget ;;
+    check)        parse_args "$@"; cmd_check ;;
+    restore)      parse_args "$@"; cmd_restore ;;
+    restore-test) parse_args "$@"; cmd_restore_test ;;
+    *) usage; exit 1 ;;
+esac

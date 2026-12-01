@@ -1,0 +1,29 @@
+# Backup spec for the app "ghost" - rendered by app.sh to
+# /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
+# MySQL is saved as a dump (consistent while Ghost keeps running); the raw
+# database directory is excluded. No secrets here: the dump reads the password
+# from the database container's own environment (password_env).
+version: 1
+app: ghost
+customer: !!CUSTOMER!!
+stack: !!STACKNAME!!
+{%- if SPRW__VOLUME_MODE == "managed" %}
+# VOLUME_MODE=managed: data lives in Docker-managed volumes (not supported by spec v1).
+enabled: false
+{%- else %}
+enabled: true
+{%- endif %}
+consistency: dump
+paths:
+  - !!DATA_DIR!!/content
+  - /opt/docker-data/!!CUSTOMER!!/_config_/!!STACKNAME!!.env
+exclude:
+  - !!DATA_DIR!!/db
+  - !!DATA_DIR!!/content/logs
+dumps:
+  - name: ghost
+    type: mysql
+    container: !!STACKNAME!!_db
+    database: ${SPRW_GHOST_DB_NAME:-ghost}
+    user: root
+    password_env: MYSQL_ROOT_PASSWORD

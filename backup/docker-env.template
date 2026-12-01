@@ -1,0 +1,11 @@
+# === project variables ===
+SPRW__CUSTOMER=!!CUSTOMER!!
+SPRW__STACKNAME=!!STACKNAME!!
+
+# === backup (no secrets: this file is sent to Komodo) ===
+# Repository passwords and backend credentials stay on the host in
+# <SECRETS_DIR>/backup/ and are mounted read-only into the runner.
+SPRW_BACKUP_RUNNER_IMAGE=!!RUNNER_IMAGE!!
+SPRW_BACKUP_KEEP_DAILY=!!KEEP_DAILY!!
+SPRW_BACKUP_KEEP_WEEKLY=!!KEEP_WEEKLY!!
+SPRW_BACKUP_KEEP_MONTHLY=!!KEEP_MONTHLY!!
