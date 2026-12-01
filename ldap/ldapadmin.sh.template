@@ -4,7 +4,8 @@
 # Talks to the running OpenLDAP container (docker exec). Secrets are never printed.
 #
 # Usage:
-#   ldapadmin.sh add-customer <customer>     create o=<customer> + ou=people/groups/aliases + customer admin
+#   ldapadmin.sh add-customer <customer>     create o=<customer> + ou=people/groups/aliases + customer admin + s_ groups
+#   ldapadmin.sh ensure-standard-groups <customer>|--all   create missing s_ groups (existing ones are left alone)
 #   ldapadmin.sh add-user <customer> <uid> [email]
 #   ldapadmin.sh set-password <customer> <uid>
 #   ldapadmin.sh add-alias <customer> <alias-address> <target-mailbox>
@@ -20,6 +21,16 @@
 # matching DokuWiki authldap (groupfilter member=%{dn}). --customer is an alias for --org.
 # add-group requires at least one --member when creating a new group (member is MUST).
 # All group commands are idempotent: existing entries and memberships are left in place.
+#
+# Standard groups (created for every customer by add-customer / ensure-standard-groups):
+#   s_admin      root/sudo on the host, Komodo admin, Traefik dashboard
+#   s_useradmin  user and group maintenance without root
+#   s_wartung    support access through the switch container
+#   s_vpn        VPN access
+#   s_users      may log in to apps at all
+# A new s_ group gets the customer admin entry (cn=admin,o=<customer>) as placeholder member,
+# because groupOfNames requires at least one member. It is not a person and cannot log in to apps.
+# Customer-specific groups are not created here; use add-group.
 set -euo pipefail
 
 CONTAINER="!!STACKNAME!!"
@@ -29,7 +40,7 @@ BASE_DN="!!LDAP_BASE_DN!!"
 ROOT_DN="!!LDAP_ROOT_DN!!"
 
 usage() {
-    sed -n '6,22p' "$0" >&2
+    sed -n '6,23p' "$0" >&2
     exit 1
 }
 
@@ -297,6 +308,50 @@ ENV
     fi
 }
 
+# Standard groups: name|description. Keep in sync with the docs (LDAP template page).
+STANDARD_GROUPS=(
+    "s_admin|Administrators: root/sudo on the host, Komodo admin, Traefik dashboard"
+    "s_useradmin|User administrators: maintain users and groups, no root access"
+    "s_wartung|Maintenance: support access through the switch container"
+    "s_vpn|VPN access"
+    "s_users|Users: may log in to apps at all"
+)
+
+ensure_standard_groups() {
+    local org="$1" cdn placeholder entry name desc gdn
+    cdn=$(customer_dn "$org")
+    if ! entry_exists "$cdn"; then
+        echo "ERROR: customer branch ${cdn} does not exist" >&2
+        return 1
+    fi
+    if ! entry_exists "ou=groups,${cdn}"; then
+        echo "ERROR: ou=groups,${cdn} does not exist" >&2
+        return 1
+    fi
+    placeholder="cn=admin,${cdn}"
+    if ! entry_exists "$placeholder"; then
+        placeholder="$cdn"
+    fi
+    for entry in "${STANDARD_GROUPS[@]}"; do
+        name="${entry%%|*}"
+        desc="${entry#*|}"
+        gdn=$(group_dn "$name" "$org")
+        if entry_exists "$gdn"; then
+            echo "Standard group exists, left unchanged: ${gdn}"
+            continue
+        fi
+        ldap_add <<LDIF
+dn: ${gdn}
+objectClass: top
+objectClass: groupOfNames
+cn: ${name}
+member: ${placeholder}
+description$(ldif_escape "$desc")
+LDIF
+        echo "Created standard group ${gdn}"
+    done
+}
+
 case "${1:-}" in
     add-customer)
         need_container
@@ -345,6 +400,21 @@ LDIF
             echo "Created customer branch ${cdn}"
             echo "Customer admin DN: ${admin_dn}"
             echo "Password stored in ${DATA_DIR}/secrets/customers/${customer}.env (and /opt/docker-data/${customer}/_config_/ldap.env if that directory exists)"
+        fi
+        ensure_standard_groups "$customer"
+        ;;
+    ensure-standard-groups)
+        need_container
+        target="${2:?usage: $0 ensure-standard-groups <customer>|--all}"
+        if [ "$target" = "--all" ]; then
+            mapfile -t orgs < <(ldap_search -b "$BASE_DN" -s one '(objectClass=organization)' o \
+                | awk '/^o:/{print $2}')
+            for o in "${orgs[@]}"; do
+                [ -n "$o" ] || continue
+                ensure_standard_groups "$o"
+            done
+        else
+            ensure_standard_groups "$target"
         fi
         ;;
     add-user)
