@@ -239,3 +239,13 @@ app.sh openvpn add _host_ --var OVPN_IPV4_CIDR=10.51.1.0/24 --var OVPN_ENDPOINT=
   clients) and `secrets/vpn.env`, `add` the host stack, run `set-client-ip` again
   for fixed clients, then `purge` the old stack. Existing profiles keep working
   (same remote, port, CA, tls-crypt key).
+
+## Static DNS names
+
+`SPRW_OVPN_DNS_STATIC` (persistent config), comma separated `name=ip`, e.g.
+`hetzner1.lampiphant.de=172.31.251.1,hetzner1=172.31.251.1`. The hostroute service
+appends these lines every time it regenerates `dns/internal.hosts`. Apply with
+`app.sh openvpn install _host_` (no container restart) and restart
+`<stack>-hostroute.service`; `redeploy` does not re-run install.sh.
+A bare short name is answered by the resolver, but a Windows client only asks the
+VPN resolver for names under the pushed `DOMAIN` suffixes, so use the FQDN.
