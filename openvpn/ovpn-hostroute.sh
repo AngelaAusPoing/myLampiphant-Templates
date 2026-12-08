@@ -28,6 +28,8 @@ HOST_ACCESS_DST="${HOST_ACCESS_DST:-$OVPN_CIDR}"
 DNS_DIR="${DNS_DIR:-}"
 DNS_TARGET="${DNS_TARGET:-}"
 DNS_EXCLUDE="${DNS_EXCLUDE:-}"
+# Static names, comma separated "name=ip" (template setting SPRW_OVPN_DNS_STATIC).
+DNS_STATIC="${DNS_STATIC:-}"
 CHAIN="OVPN_HR_$(printf '%s' "$STACKNAME" | cksum | cut -d' ' -f1)"
 
 ipt() { iptables -w 5 "$@"; }
@@ -77,6 +79,12 @@ refresh_dns_hosts() {
         for n in $names; do
             for ex in $DNS_EXCLUDE; do [ "$n" = "$ex" ] && continue 2; done
             echo "$DNS_TARGET $n"
+        done
+        local ent sn si
+        for ent in ${DNS_STATIC//,/ }; do
+            sn="${ent%%=*}"; si="${ent#*=}"
+            [ -n "$sn" ] && [ "$si" != "$ent" ] || continue
+            printf '%s %s\n' "$si" "$sn"
         done
     } > "$tmp"
     chmod 644 "$tmp"

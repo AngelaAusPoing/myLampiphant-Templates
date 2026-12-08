@@ -380,6 +380,8 @@ DNS_EXCLUDE=""
 load_cfg_if_set SPRW_OVPN_DNS_DOMAINS DNS_DOMAINS
 load_cfg_if_set SPRW_OVPN_DNS_EXCLUDE DNS_EXCLUDE
 load_cfg_if_set SPRW_OVPN_DNS_TARGET DNS_TARGET
+DNS_STATIC=""
+load_cfg_if_set SPRW_OVPN_DNS_STATIC DNS_STATIC
 if [ "$OVPN_INTERNAL_DNS" = true ]; then
     [ -n "$DNS_TARGET" ] || DNS_TARGET="$(docker network inspect "$CUSTOMER_NET" | jq -r '.[0].IPAM.Config[0].Gateway')"
     if [ -z "$DNS_TARGET" ] || [ "$DNS_TARGET" = null ]; then
@@ -457,6 +459,7 @@ HOST_ACCESS_DST="${SPRW_OVPN_HOST_ACCESS_DST:-$SPRW_OVPN_IPV4_CIDR}"
 DNS_DIR=${DNS_DIR}
 DNS_TARGET=${DNS_TARGET}
 DNS_EXCLUDE="${DNS_EXCLUDE}"
+DNS_STATIC="${DNS_STATIC}"
 HCONF
 chmod 644 "$SPRW__DATA_DIR/scripts/hostroute.conf"
 if command -v systemctl >/dev/null 2>&1 && [ -d /etc/systemd/system ]; then

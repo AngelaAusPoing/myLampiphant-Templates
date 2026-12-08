@@ -59,6 +59,7 @@ SPRW_OVPN_INTERNAL_DNS='!!OVPN_INTERNAL_DNS!!'     # true | false
 SPRW_OVPN_DNS_IMAGE='!!OVPN_DNS_IMAGE!!'
 SPRW_OVPN_DNS_DOMAINS='!!OVPN_DNS_DOMAINS!!'       # split-DNS domains pushed to clients (space separated); auto from Traefik if empty
 SPRW_OVPN_DNS_EXCLUDE='!!OVPN_DNS_EXCLUDE!!'       # host names that keep their public address (space separated), e.g. mail hosts
+SPRW_OVPN_DNS_STATIC='!!OVPN_DNS_STATIC!!'           # static names, comma separated "name=ip", e.g. hetzner1.lampiphant.de=172.31.251.1
 SPRW_OVPN_SERVER_ADDR='!!OVPN_SERVER_ADDR!!'       # fixed address of the OpenVPN container (only with INTERNAL_DNS=true)
 SPRW_OVPN_DNS_ADDR='!!OVPN_DNS_ADDR!!'             # fixed address of the resolver (only with INTERNAL_DNS=true)
 
@@ -126,6 +127,9 @@ if [[ "$SPRW_OVPN_DNS_DOMAINS" == *'!!'* ]]; then
 fi
 if [[ "$SPRW_OVPN_DNS_EXCLUDE" == *'!!'* ]]; then
 	SPRW_OVPN_DNS_EXCLUDE=
+fi
+if [[ "$SPRW_OVPN_DNS_STATIC" == *'!!'* ]]; then
+	SPRW_OVPN_DNS_STATIC=
 fi
 # Hostname default: vpn.<customer DOMAIN>. Resolved later by install.sh if still empty.
 
