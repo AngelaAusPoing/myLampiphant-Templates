@@ -84,6 +84,9 @@ services:
       - !!SPEC_ROOT!!:!!SPEC_ROOT!!:ro
       - !!DATA_DIR!!:!!DATA_DIR!!
       - !!SECRETS_DIR!!/backup:/run/secrets/backup:ro
+      # Host-only secret store, read-only, for the spec of the backup app (stored only in
+      # encrypted repositories; its subfolder backup is excluded there).
+      - !!SECRETS_DIR!!:!!SPEC_ROOT!!/_host_/_secrets_:ro
       - /etc/hostname:/run/host-hostname:ro
       - proxy-socket:/run/proxy
 

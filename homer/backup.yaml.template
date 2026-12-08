@@ -1,0 +1,18 @@
+# Backup spec for the app "homer" - rendered by app.sh to
+# /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
+# Dashboard assets (config.yml, icons).
+# No secrets here (passwords are only referenced by variable name inside the DB container).
+version: 1
+app: homer
+customer: !!CUSTOMER!!
+stack: !!STACKNAME!!
+{%- if SPRW__VOLUME_MODE == "managed" %}
+# VOLUME_MODE=managed: data lives in Docker-managed volumes (not supported by spec v1).
+enabled: false
+{%- else %}
+enabled: true
+{%- endif %}
+consistency: none
+paths:
+  - !!DATA_DIR!!/assets
+  - /opt/docker-data/!!CUSTOMER!!/_config_/!!STACKNAME!!.env

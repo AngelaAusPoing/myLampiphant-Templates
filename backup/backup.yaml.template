@@ -1,0 +1,19 @@
+# Backup spec for the app "backup" - rendered by app.sh to
+# /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
+# The backup app itself: targets (no secrets), the persistent configs of all host apps and the
+# host-only secret store (mounted read-only at <spec_root>/_host_/_secrets_ by compose.yaml).
+# The repository passwords and rest credentials of the backup targets (_secrets_/backup) are
+# deliberately NOT stored in the repositories they unlock - keep an offline copy.
+# No secrets here (passwords are only referenced by variable name inside the DB container).
+version: 1
+app: backup
+customer: !!CUSTOMER!!
+stack: !!STACKNAME!!
+enabled: true
+consistency: none
+paths:
+  - !!DATA_DIR!!/targets
+  - /opt/docker-data/_host_/_config_
+  - /opt/docker-data/_host_/_secrets_
+exclude:
+  - /opt/docker-data/_host_/_secrets_/backup

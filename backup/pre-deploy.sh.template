@@ -26,6 +26,11 @@ for v in stackname data_dir compose_dir spec_root runner_image; do
     fi
 done
 
+# 0. Mount point of the read-only secret store (the parent mount is read-only, so Docker
+#    cannot create it inside the container).
+mkdir -p "${spec_root}/_host_/_secrets_"
+chmod 700 "${spec_root}/_host_/_secrets_"
+
 # 1. Runner image -----------------------------------------------------------
 build_dir="${compose_dir}/build"
 mkdir -p "$build_dir"

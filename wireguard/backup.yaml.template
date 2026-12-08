@@ -1,0 +1,21 @@
+# Backup spec for the app "wireguard" - rendered by app.sh to
+# /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
+# wg-easy: data holds a small SQLite database that is copied while the container runs
+# (crash-consistent; the file is only written when peers are changed in the UI).
+# No secrets here (passwords are only referenced by variable name inside the DB container).
+version: 1
+app: wireguard
+customer: !!CUSTOMER!!
+stack: !!STACKNAME!!
+{%- if SPRW__VOLUME_MODE == "managed" %}
+# VOLUME_MODE=managed: data lives in Docker-managed volumes (not supported by spec v1).
+enabled: false
+{%- else %}
+enabled: true
+{%- endif %}
+consistency: none
+paths:
+  - !!DATA_DIR!!/data
+  - !!DATA_DIR!!/scripts
+  - !!DATA_DIR!!/secrets
+  - /opt/docker-data/!!CUSTOMER!!/_config_/!!STACKNAME!!.env

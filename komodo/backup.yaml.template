@@ -1,0 +1,20 @@
+# Backup spec for the app "komodo" - rendered by app.sh to
+# /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
+# MongoDB is NOT copied raw. Komodo Core writes its own daily database dumps to
+# <data_dir>/backups (BSON); these are saved together with keys, periphery config and syncs.
+# No secrets here (passwords are only referenced by variable name inside the DB container).
+version: 1
+app: komodo
+customer: !!CUSTOMER!!
+stack: !!STACKNAME!!
+enabled: true
+consistency: none
+paths:
+  - !!DATA_DIR!!/backups
+  - !!DATA_DIR!!/keys
+  - !!DATA_DIR!!/periphery
+  - !!DATA_DIR!!/config
+  - !!DATA_DIR!!/syncs
+exclude:
+  - !!DATA_DIR!!/mongodb
+  - !!DATA_DIR!!/mongodb-config

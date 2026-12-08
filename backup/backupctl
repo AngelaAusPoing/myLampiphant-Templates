@@ -85,6 +85,8 @@ parse_args() {
         esac
     done
     for v in TARGET CUSTOMER STACK; do
+        # the host pseudo-customer is called _host_ (leading underscore)
+        if [ "$v" = CUSTOMER ] && [ "$CUSTOMER" = "_host_" ]; then continue; fi
         if [ -n "${!v}" ] && ! [[ "${!v}" =~ $NAME_RE ]]; then
             die "invalid value for ${v,,}: ${!v}"
         fi

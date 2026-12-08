@@ -1,0 +1,28 @@
+# Backup spec for the app "gitea" - rendered by app.sh to
+# /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
+# MariaDB is saved as a dump (consistent while Gitea keeps running); the raw database
+# directory is excluded. /data holds repositories, attachments and app.ini.
+# No secrets here (passwords are only referenced by variable name inside the DB container).
+version: 1
+app: gitea
+customer: !!CUSTOMER!!
+stack: !!STACKNAME!!
+{%- if SPRW__VOLUME_MODE == "managed" %}
+# VOLUME_MODE=managed: data lives in Docker-managed volumes (not supported by spec v1).
+enabled: false
+{%- else %}
+enabled: true
+{%- endif %}
+consistency: dump
+paths:
+  - !!DATA_DIR!!/data
+  - /opt/docker-data/!!CUSTOMER!!/_config_/!!STACKNAME!!.env
+exclude:
+  - !!DATA_DIR!!/mysql
+dumps:
+  - name: gitea
+    type: mariadb
+    container: !!STACKNAME!!_db
+    database: gitea
+    user: root
+    password_env: MYSQL_ROOT_PASSWORD

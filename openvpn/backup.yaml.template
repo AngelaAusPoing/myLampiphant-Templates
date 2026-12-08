@@ -1,0 +1,20 @@
+# Backup spec for the app "openvpn" - rendered by app.sh to
+# /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
+# PKI, server config and client profiles (data), helper scripts and secrets. Static files.
+# No secrets here (passwords are only referenced by variable name inside the DB container).
+version: 1
+app: openvpn
+customer: !!CUSTOMER!!
+stack: !!STACKNAME!!
+{%- if SPRW__VOLUME_MODE == "managed" %}
+# VOLUME_MODE=managed: data lives in Docker-managed volumes (not supported by spec v1).
+enabled: false
+{%- else %}
+enabled: true
+{%- endif %}
+consistency: none
+paths:
+  - !!DATA_DIR!!/data
+  - !!DATA_DIR!!/scripts
+  - !!DATA_DIR!!/secrets
+  - /opt/docker-data/!!CUSTOMER!!/_config_/!!STACKNAME!!.env

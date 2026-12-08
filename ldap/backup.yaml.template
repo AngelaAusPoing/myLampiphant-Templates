@@ -1,0 +1,24 @@
+# Backup spec for the app "ldap" - rendered by app.sh to
+# /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
+# The daily LDIF export (sidecar "backup", 14 copies) is the consistent copy of the directory;
+# the raw slapd database (data) is excluded. config = cn=config, lam = LAM configuration.
+# No secrets here (passwords are only referenced by variable name inside the DB container).
+version: 1
+app: ldap
+customer: !!CUSTOMER!!
+stack: !!STACKNAME!!
+{%- if SPRW__VOLUME_MODE == "managed" %}
+# VOLUME_MODE=managed: data lives in Docker-managed volumes (not supported by spec v1).
+enabled: false
+{%- else %}
+enabled: true
+{%- endif %}
+consistency: none
+paths:
+  - !!DATA_DIR!!/backup
+  - !!DATA_DIR!!/config
+  - !!DATA_DIR!!/lam
+  - !!DATA_DIR!!/secrets
+  - /opt/docker-data/!!CUSTOMER!!/_config_/!!STACKNAME!!.env
+exclude:
+  - !!DATA_DIR!!/data
