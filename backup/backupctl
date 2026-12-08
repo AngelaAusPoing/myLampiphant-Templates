@@ -227,6 +227,14 @@ validate_spec() {
         [[ "$db" =~ $NAME_RE ]] || { echo "  dump database invalid: $db"; bad=1; }
         case "$type" in mysql|mariadb|postgres) ;; *) echo "  dump type invalid: $type"; bad=1 ;; esac
     done < <(jq -r '.dumps[]? | [.name, .type, .container, .database] | @tsv' <<< "$j")
+    while IFS=$'\t' read -r name when; do
+        [ -z "$name" ] && continue
+        case "$when" in always|running|stopped) ;; *) echo "  dump ${name}: when must be always, running or stopped"; bad=1 ;; esac
+    done < <(jq -r '.dumps[]? | [.name, (.when // "always")] | @tsv' <<< "$j")
+    while IFS= read -r v; do
+        [ -z "$v" ] && continue
+        [[ "$v" =~ $NAME_RE ]] || { echo "  exclude_if_running container invalid: $v"; bad=1; }
+    done < <(jq -r '.exclude_if_running[]?.container // empty' <<< "$j")
     while IFS= read -r v; do
         [ -z "$v" ] && continue
         [[ "$v" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { echo "  env variable name invalid: $v"; bad=1; }
@@ -298,6 +306,49 @@ container_running() {
     [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null || true)" = "true" ]
 }
 
+# running | stopped | missing | forbidden. "forbidden" = the socket proxy does not
+# allow this container (spec not in the proxy allowlist yet).
+container_state() {
+    local out rc=0
+    out="$(docker inspect -f '{{.State.Running}}' "$1" 2>&1)" || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        if [ "$out" = "true" ]; then echo running; else echo stopped; fi
+    elif grep -qi forbidden <<< "$out"; then
+        echo forbidden
+    else
+        echo missing
+    fi
+}
+
+# Resolves the optional per-dump key "when": always (default) | running | stopped.
+# Prints "dump", "skip" or "error: <reason>".
+dump_decision() {
+    local when="$1" container="$2" st
+    case "$when" in
+        ""|always) echo dump ;;
+        running|stopped)
+            st="$(container_state "$container")"
+            case "$st" in
+                forbidden) echo "error: container ${container} not allowed by the socket proxy" ;;
+                missing)   echo "error: container ${container} not found" ;;
+                "$when")   echo dump ;;
+                *)         echo skip ;;
+            esac ;;
+        *) echo "error: when must be always, running or stopped" ;;
+    esac
+}
+
+# exclude_if_running: extra exclude patterns that apply only while the named container runs.
+running_excludes() {
+    local j="$1" e x
+    while IFS= read -r e; do
+        [ -z "$e" ] && continue
+        if [ "$(container_state "$(jq -r '.container' <<< "$e")")" = "running" ]; then
+            while IFS= read -r x; do [ -n "$x" ] && printf '%s\n' "$x"; done < <(jq -r '.exclude[]? // empty' <<< "$e")
+        fi
+    done < <(jq -c '.exclude_if_running[]? // empty' <<< "$j")
+}
+
 # ---------------------------------------------------------------------- run
 backup_stack() {
     local c="$1" s="$2" f="$3" j app consistency run tags d name type container script rc=0
@@ -312,12 +363,18 @@ backup_stack() {
     tags="customer=${c},stack=${s},app=${app},run=${run}"
     mapfile -t paths < <(jq -r '.paths[]? // empty' <<< "$j")
     mapfile -t excludes < <(jq -r '.exclude[]? // empty' <<< "$j")
+    mapfile -t -O "${#excludes[@]}" excludes < <(running_excludes "$j")
     local start=$SECONDS
 
     # 1. database dumps (streamed into restic, no temporary files on the host)
     while IFS= read -r d; do
         [ -z "$d" ] && continue
         name="$(jq -r '.name' <<< "$d")"; type="$(jq -r '.type' <<< "$d")"; container="$(jq -r '.container' <<< "$d")"
+        decision="$(dump_decision "$(jq -r '.when // "always"' <<< "$d")" "$container")"
+        case "$decision" in
+            skip)    log "[$c/$s] dump ${name}: skipped (when=$(jq -r '.when' <<< "$d"), container $(container_state "$container"))"; continue ;;
+            error:*) die "[$c/$s] dump ${name}: ${decision#error: }" ;;
+        esac
         container_running "$container" || die "[$c/$s] dump ${name}: container ${container} is not running (or not allowed by the socket proxy - redeploy the backup app after adding specs)"
         case "$type" in
             mysql|mariadb) script="$MYSQL_DUMP_SH" ;;
