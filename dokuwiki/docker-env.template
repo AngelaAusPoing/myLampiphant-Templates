@@ -5,7 +5,7 @@ CUSTOMER=!!CUSTOMER!!
 STACKNAME=!!STACKNAME!!
 
 # === dokuwiki (non-secret) ===
-DOKUWIKI_IMAGE=lscr.io/linuxserver/dokuwiki:latest
+DOKUWIKI_IMAGE=lscr.io/linuxserver/dokuwiki:2026-07-14d-ls339
 DOKUWIKI_MEM_LIMIT=256m
 PUID=1000
 PGID=1000

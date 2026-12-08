@@ -10,7 +10,7 @@
 #   DOKUWIKI_ACCESS: open  | closed
 services:
   dokuwiki:
-    image: ${DOKUWIKI_IMAGE:-lscr.io/linuxserver/dokuwiki:latest}
+    image: ${DOKUWIKI_IMAGE:-lscr.io/linuxserver/dokuwiki:2026-07-14d-ls339}
     container_name: !!STACKNAME!!
     hostname: !!STACKNAME!!
     restart: unless-stopped

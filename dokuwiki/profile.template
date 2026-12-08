@@ -40,7 +40,7 @@ SPRW__HOMER_GROUP='Apps'
 SPRW_DOKUWIKI_AUTH_PROTECT='!!AUTH_PROTECT!!'
 
 # App-specific defaults (not customer-specific; override here or with --var)
-SPRW_DOKUWIKI_IMAGE='lscr.io/linuxserver/dokuwiki:latest'
+SPRW_DOKUWIKI_IMAGE='lscr.io/linuxserver/dokuwiki:2026-07-14d-ls339'
 SPRW_DOKUWIKI_MEM_LIMIT='256m'
 SPRW_DOKUWIKI_PUID='1000'
 SPRW_DOKUWIKI_PGID='1000'
