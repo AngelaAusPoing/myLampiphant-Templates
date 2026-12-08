@@ -32,7 +32,15 @@ SPRW_OVPN_TIMEZONE="!!TIMEZONE!!"
 TEMPLATE_DIR="/opt/docker/_templates_/openvpn"
 CONFIG_FILE="$(dirname "$SPRW__DATA_DIR")/_config_/${SPRW__STACKNAME}.env"
 ALLOC_FILE="/opt/docker-data/_host_/_config_/vpn-subnets.conf"
-CUSTOMER_NET="c_${SPRW__CUSTOMER}-net"
+# Stack network and internal DNS (resolved by app.sh from the persistent config;
+# default c_<customer>-net without DNS; host stack: vpn-shared + DNS via --var).
+CUSTOMER_NET="!!OVPN_DOCKER_NETWORK!!"
+OVPN_DOCKER_SUBNET="!!OVPN_DOCKER_SUBNET!!"
+OVPN_INTERNAL_DNS="!!OVPN_INTERNAL_DNS!!"
+OVPN_SERVER_ADDR="!!OVPN_SERVER_ADDR!!"
+OVPN_DNS_ADDR="!!OVPN_DNS_ADDR!!"
+case "$CUSTOMER_NET" in *'!!'*|'') CUSTOMER_NET="c_${SPRW__CUSTOMER}-net" ;; esac
+case "$OVPN_INTERNAL_DNS" in true) ;; *) OVPN_INTERNAL_DNS=false ;; esac
 
 echo "Preparing openvpn ${SPRW__STACKNAME} ..."
 
@@ -53,10 +61,9 @@ if [ "$missing" -ne 0 ]; then
     echo "Review the persistent config (<customer>/_config_/${SPRW__STACKNAME}.env) and run app.sh again." >&2
     exit 1
 fi
-if [ "$SPRW__CUSTOMER" = "_host_" ]; then
-    echo "ERROR: openvpn is a per-customer app (openvpn_c_<customer>), not a host app." >&2
-    exit 1
-fi
+# Host stack (customer _host_, stack "openvpn") or per-customer stack (openvpn_c_<customer>).
+IS_HOST=0
+[ "$SPRW__CUSTOMER" = "_host_" ] && IS_HOST=1
 case "$SPRW_OVPN_TRANSPORT" in
     udp1194|tcp443_tls) ;;
     *)
@@ -161,7 +168,14 @@ fi
 # ---------------------------------------------------------------------------
 # shellcheck source=/opt/docker/_scripts_/ensure-networks.sh
 source /opt/docker/_scripts_/ensure-networks.sh
-ensure_customer_network "$SPRW__CUSTOMER"
+if [ "$CUSTOMER_NET" = "c_${SPRW__CUSTOMER}-net" ]; then
+    ensure_customer_network "$SPRW__CUSTOMER"
+elif ! docker network inspect "$CUSTOMER_NET" >/dev/null 2>&1; then
+    # Own bridge with a fixed subnet (fixed addresses for the server and the resolver).
+    case "$OVPN_DOCKER_SUBNET" in *'!!'*|'') echo "ERROR: OVPN_DOCKER_SUBNET is required to create ${CUSTOMER_NET}" >&2; exit 1 ;; esac
+    docker network create --driver bridge --subnet "$OVPN_DOCKER_SUBNET" "$CUSTOMER_NET" >/dev/null
+    echo "Created Docker network ${CUSTOMER_NET} (${OVPN_DOCKER_SUBNET})."
+fi
 
 CUSTOMER_CIDR="$(docker network inspect "$CUSTOMER_NET" | jq -r '.[0].IPAM.Config[0].Subnet')"
 if [ -z "$CUSTOMER_CIDR" ] || [ "$CUSTOMER_CIDR" = "null" ]; then
@@ -173,6 +187,18 @@ fi
 # 4. Subnet allocation (10.51.<n>.0/24) recorded on the host
 #    Shared index <n> with WireGuard. See _templates_/wireguard/SUBNETS.md
 # ---------------------------------------------------------------------------
+if [ "$IS_HOST" -eq 1 ]; then
+    if [ -z "$SPRW_OVPN_IPV4_CIDR" ] || [[ "$SPRW_OVPN_IPV4_CIDR" == *'!!'* ]]; then
+        echo "ERROR: the host stack needs an explicit OVPN_IPV4_CIDR (e.g. --var OVPN_IPV4_CIDR=10.51.1.0/24)." >&2
+        exit 1
+    fi
+    SPRW_OVPN_SUBNET_INDEX="${SPRW_OVPN_SUBNET_INDEX:-host}"
+    [[ "$SPRW_OVPN_SUBNET_INDEX" == *'!!'* ]] && SPRW_OVPN_SUBNET_INDEX=host
+    if [ -f "$ALLOC_FILE" ] && ! grep -qE "^# _host_ openvpn ${SPRW_OVPN_IPV4_CIDR} " "$ALLOC_FILE"; then
+        printf '# _host_ openvpn %s (host stack; do not allocate this CIDR to a customer)\n' "$SPRW_OVPN_IPV4_CIDR" >> "$ALLOC_FILE"
+    fi
+    upsert_cfg SPRW_OVPN_IPV4_CIDR "$SPRW_OVPN_IPV4_CIDR"
+else
 mkdir -p "$(dirname "$ALLOC_FILE")"
 if [ ! -f "$ALLOC_FILE" ]; then
     umask 022
@@ -248,6 +274,7 @@ fi
 
 upsert_cfg SPRW_OVPN_SUBNET_INDEX "$SPRW_OVPN_SUBNET_INDEX"
 upsert_cfg SPRW_OVPN_IPV4_CIDR "$SPRW_OVPN_IPV4_CIDR"
+fi
 
 # ---------------------------------------------------------------------------
 # 5. Endpoint and TLS hostname
@@ -343,6 +370,59 @@ else
     OVPN_LISTEN_PORT="$SPRW_OVPN_PORT"
 fi
 
+# ---------------------------------------------------------------------------
+# 7b. Internal DNS (CoreDNS): Corefile + host list. The host list is refreshed
+#     by the hostroute service (Traefik Host rules of running containers).
+# ---------------------------------------------------------------------------
+DNS_DOMAINS=""
+DNS_TARGET=""
+DNS_EXCLUDE=""
+load_cfg_if_set SPRW_OVPN_DNS_DOMAINS DNS_DOMAINS
+load_cfg_if_set SPRW_OVPN_DNS_EXCLUDE DNS_EXCLUDE
+load_cfg_if_set SPRW_OVPN_DNS_TARGET DNS_TARGET
+if [ "$OVPN_INTERNAL_DNS" = true ]; then
+    [ -n "$DNS_TARGET" ] || DNS_TARGET="$(docker network inspect "$CUSTOMER_NET" | jq -r '.[0].IPAM.Config[0].Gateway')"
+    if [ -z "$DNS_TARGET" ] || [ "$DNS_TARGET" = null ]; then
+        echo "ERROR: could not determine the gateway of ${CUSTOMER_NET} (set SPRW_OVPN_DNS_TARGET)." >&2; exit 1
+    fi
+    mkdir -p "$SPRW__DATA_DIR/dns"; chmod 755 "$SPRW__DATA_DIR/dns"
+    # shellcheck disable=SC2016
+    UPSTREAM="$(echo "$SPRW_OVPN_DNS" | tr ',' ' ')"
+    umask 022
+    cat > "$SPRW__DATA_DIR/dns/Corefile" <<COREFILE
+# Written by install.sh (openvpn template). No secrets.
+# internal.hosts: Traefik host names -> ${DNS_TARGET}; refreshed by ${SPRW__STACKNAME}-hostroute.service.
+. {
+    bind ${OVPN_DNS_ADDR}
+    acl {
+        allow net ${CUSTOMER_CIDR} ${SPRW_OVPN_IPV4_CIDR}
+        block
+    }
+    hosts /etc/coredns/internal.hosts {
+        reload 15s
+        fallthrough
+    }
+    forward . ${UPSTREAM}
+    cache 30
+    errors
+}
+COREFILE
+    chmod 644 "$SPRW__DATA_DIR/dns/Corefile"
+    [ -f "$SPRW__DATA_DIR/dns/internal.hosts" ] || { : > "$SPRW__DATA_DIR/dns/internal.hosts"; chmod 644 "$SPRW__DATA_DIR/dns/internal.hosts"; }
+    if [ -z "$DNS_DOMAINS" ]; then
+        # Registrable domains (last two labels) of all Traefik Host(`...`) rules.
+        DNS_DOMAINS="$(docker inspect $(docker ps -q) \
+            | jq -r '.[].Config.Labels // {} | to_entries[] | select(.key | test("^traefik[.]http[.]routers[.][^.]+[.]rule$")) | .value' \
+            | grep -oE 'Host\(`[^`]+`\)' | sed -E 's/Host\(`([^`]+)`\)/\1/' \
+            | awk -F. 'NF>=2 {print $(NF-1)"."$NF}' | sort -u | tr '\n' ' ' | sed 's/ $//')"
+        upsert_cfg SPRW_OVPN_DNS_DOMAINS "$DNS_DOMAINS"
+    fi
+    upsert_cfg SPRW_OVPN_DNS_TARGET "$DNS_TARGET"
+    echo "Internal DNS: ${OVPN_DNS_ADDR} (Traefik names -> ${DNS_TARGET}); split-DNS domains: ${DNS_DOMAINS:-none}"
+fi
+
+DNS_DIR=""
+[ "$OVPN_INTERNAL_DNS" = true ] && DNS_DIR="${SPRW__DATA_DIR}/dns"
 umask 077
 cat > "$SPRW__DATA_DIR/scripts/firewall.conf" <<FCONF
 # Written by install.sh; sourced inside the container and by ovpnadmin.sh. No secrets.
@@ -358,6 +438,9 @@ OVPN_PROTO=${OVPN_PROTO}
 OVPN_TRANSPORT=${SPRW_OVPN_TRANSPORT}
 OVPN_HOSTNAME=${SPRW_OVPN_HOSTNAME}
 OVPN_CLIENT_NAME=${SPRW_OVPN_CLIENT_NAME}
+OVPN_INTERNAL_DNS=${OVPN_INTERNAL_DNS}
+OVPN_DNS_ADDR=${OVPN_DNS_ADDR}
+OVPN_DNS_DOMAINS="${DNS_DOMAINS}"
 FCONF
 chmod 600 "$SPRW__DATA_DIR/scripts/firewall.conf"
 
@@ -371,6 +454,9 @@ CUSTOMER_NET=${CUSTOMER_NET}
 OVPN_CIDR=${SPRW_OVPN_IPV4_CIDR}
 HOST_ACCESS_NETWORKS="${SPRW_OVPN_HOST_ACCESS_NETWORKS}"
 HOST_ACCESS_DST="${SPRW_OVPN_HOST_ACCESS_DST:-$SPRW_OVPN_IPV4_CIDR}"
+DNS_DIR=${DNS_DIR}
+DNS_TARGET=${DNS_TARGET}
+DNS_EXCLUDE="${DNS_EXCLUDE}"
 HCONF
 chmod 644 "$SPRW__DATA_DIR/scripts/hostroute.conf"
 if command -v systemctl >/dev/null 2>&1 && [ -d /etc/systemd/system ]; then

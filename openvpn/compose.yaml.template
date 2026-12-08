@@ -68,10 +68,15 @@ services:
       - net.ipv4.ip_forward=1
       - net.ipv4.conf.all.src_valid_mark=1
       - net.ipv6.conf.all.disable_ipv6=1
-    {%- if SPRW_OVPN_TRANSPORT == "tcp443_tls" %}
     networks:
-      - customer-net
-      - proxy-shared
+      vpn-net:
+        {%- if SPRW_OVPN_INTERNAL_DNS == "true" %}
+        ipv4_address: !!OVPN_SERVER_ADDR!!
+        {%- endif %}
+      {%- if SPRW_OVPN_TRANSPORT == "tcp443_tls" %}
+      proxy-shared: {}
+      {%- endif %}
+    {%- if SPRW_OVPN_TRANSPORT == "tcp443_tls" %}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy-shared"
@@ -84,9 +89,6 @@ services:
       - "traefik.tcp.routers.!!STACKNAME!!.tls.certresolver=letsencrypt"
       {%- endif %}
       - "traefik.tcp.services.!!STACKNAME!!.loadbalancer.server.port=!!OVPN_PORT!!"
-    {%- else %}
-    networks:
-      - customer-net
     {%- endif %}
     entrypoint: ["/opt/mylampiphant/entrypoint.sh"]
     healthcheck:
@@ -95,6 +97,22 @@ services:
       timeout: 5s
       retries: 8
       start_period: 90s
+{%- if SPRW_OVPN_INTERNAL_DNS == "true" %}
+
+  # Internal resolver for VPN clients. No published ports: reachable only from the
+  # stack network (VPN clients come in through the OpenVPN container).
+  dns:
+    image: !!OVPN_DNS_IMAGE!!
+    container_name: !!STACKNAME!!-dns
+    restart: unless-stopped
+    mem_limit: 64m
+    command: ["-conf", "/etc/coredns/Corefile"]
+    volumes:
+      - !!DATA_DIR!!/dns:/etc/coredns:ro
+    networks:
+      vpn-net:
+        ipv4_address: !!OVPN_DNS_ADDR!!
+{%- endif %}
 
 {%- if SPRW__VOLUME_MODE == "named_bind" %}
 volumes:
@@ -110,18 +128,12 @@ volumes:
     name: !!STACKNAME!!_ovpn_data
 {%- endif %}
 
-{%- if SPRW_OVPN_TRANSPORT == "tcp443_tls" %}
 networks:
-  customer-net:
-    name: c_!!CUSTOMER!!-net
+  vpn-net:
+    name: !!OVPN_DOCKER_NETWORK!!
     external: true
+{%- if SPRW_OVPN_TRANSPORT == "tcp443_tls" %}
   proxy-shared:
     name: proxy-shared
     external: true
-{%- else %}
-networks:
-  customer-net:
-    name: c_!!CUSTOMER!!-net
-    external: true
 {%- endif %}
-

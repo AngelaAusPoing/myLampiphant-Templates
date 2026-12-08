@@ -44,8 +44,23 @@ SPRW_OVPN_TIMEZONE='!!TIMEZONE!!'
 # e.g. restic in the "backup" stack -> rest-server on a Synology with a fixed tunnel IP:
 #   SPRW_OVPN_HOST_ACCESS_NETWORKS='backup_default'
 #   SPRW_OVPN_HOST_ACCESS_DST='10.51.1.200'      # allowed tunnel destinations (default: whole subnet)
-SPRW_OVPN_HOST_ACCESS_NETWORKS=''
-SPRW_OVPN_HOST_ACCESS_DST=''
+SPRW_OVPN_HOST_ACCESS_NETWORKS='!!OVPN_HOST_ACCESS_NETWORKS!!'
+SPRW_OVPN_HOST_ACCESS_DST='!!OVPN_HOST_ACCESS_DST!!'
+# Docker network of the stack. Default: c_<customer>-net. Host stack (_host_), install with
+#   --var OVPN_DOCKER_NETWORK=vpn-shared --var OVPN_INTERNAL_DNS=true
+# (install.sh creates vpn-shared with OVPN_DOCKER_SUBNET; .1 = Docker host, .2 = OpenVPN, .3 = DNS).
+SPRW_OVPN_DOCKER_NETWORK='!!OVPN_DOCKER_NETWORK!!'
+SPRW_OVPN_DOCKER_SUBNET='!!OVPN_DOCKER_SUBNET!!'   # only used when install.sh creates the network (host stack: 172.31.251.0/24)
+# Internal DNS for VPN clients (CoreDNS in the same stack, reachable only from the stack network):
+# Traefik host names (Host(`...`) rules of running containers) resolve to OVPN_DNS_TARGET
+# (default: gateway of the stack network = the Docker host, where Traefik listens on 443);
+# everything else is forwarded to OVPN_DNS.
+SPRW_OVPN_INTERNAL_DNS='!!OVPN_INTERNAL_DNS!!'     # true | false
+SPRW_OVPN_DNS_IMAGE='!!OVPN_DNS_IMAGE!!'
+SPRW_OVPN_DNS_DOMAINS='!!OVPN_DNS_DOMAINS!!'       # split-DNS domains pushed to clients (space separated); auto from Traefik if empty
+SPRW_OVPN_DNS_EXCLUDE='!!OVPN_DNS_EXCLUDE!!'       # host names that keep their public address (space separated), e.g. mail hosts
+SPRW_OVPN_SERVER_ADDR='!!OVPN_SERVER_ADDR!!'       # fixed address of the OpenVPN container (only with INTERNAL_DNS=true)
+SPRW_OVPN_DNS_ADDR='!!OVPN_DNS_ADDR!!'             # fixed address of the resolver (only with INTERNAL_DNS=true)
 
 # ------------------------------------------------------------------------------------------------
 # Do not manually edit the lines below, change the values above instead (defaults for empty values).
@@ -82,6 +97,36 @@ fi
 if [ -z "$SPRW_OVPN_TIMEZONE" ] || [[ "$SPRW_OVPN_TIMEZONE" == *'!!'* ]]; then
 	SPRW_OVPN_TIMEZONE=Europe/Berlin
 fi
+if [ -z "$SPRW_OVPN_DOCKER_NETWORK" ] || [[ "$SPRW_OVPN_DOCKER_NETWORK" == *'!!'* ]]; then
+	SPRW_OVPN_DOCKER_NETWORK=c_!!CUSTOMER!!-net
+fi
+if [ -z "$SPRW_OVPN_DOCKER_SUBNET" ] || [[ "$SPRW_OVPN_DOCKER_SUBNET" == *'!!'* ]]; then
+	SPRW_OVPN_DOCKER_SUBNET=172.31.251.0/24
+fi
+if [ -z "$SPRW_OVPN_INTERNAL_DNS" ] || [[ "$SPRW_OVPN_INTERNAL_DNS" == *'!!'* ]]; then
+	SPRW_OVPN_INTERNAL_DNS=false
+fi
+if [ -z "$SPRW_OVPN_SERVER_ADDR" ] || [[ "$SPRW_OVPN_SERVER_ADDR" == *'!!'* ]]; then
+	SPRW_OVPN_SERVER_ADDR=172.31.251.2
+fi
+if [ -z "$SPRW_OVPN_DNS_ADDR" ] || [[ "$SPRW_OVPN_DNS_ADDR" == *'!!'* ]]; then
+	SPRW_OVPN_DNS_ADDR=172.31.251.3
+fi
+if [ -z "$SPRW_OVPN_DNS_IMAGE" ] || [[ "$SPRW_OVPN_DNS_IMAGE" == *'!!'* ]]; then
+	SPRW_OVPN_DNS_IMAGE=coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
+fi
+if [[ "$SPRW_OVPN_HOST_ACCESS_NETWORKS" == *'!!'* ]]; then
+	SPRW_OVPN_HOST_ACCESS_NETWORKS=
+fi
+if [[ "$SPRW_OVPN_HOST_ACCESS_DST" == *'!!'* ]]; then
+	SPRW_OVPN_HOST_ACCESS_DST=
+fi
+if [[ "$SPRW_OVPN_DNS_DOMAINS" == *'!!'* ]]; then
+	SPRW_OVPN_DNS_DOMAINS=
+fi
+if [[ "$SPRW_OVPN_DNS_EXCLUDE" == *'!!'* ]]; then
+	SPRW_OVPN_DNS_EXCLUDE=
+fi
 # Hostname default: vpn.<customer DOMAIN>. Resolved later by install.sh if still empty.
 
 # ------------------------------------------------------------------------------------------------
@@ -98,4 +143,10 @@ OVPN_IPV4_CIDR=$SPRW_OVPN_IPV4_CIDR
 OVPN_DNS=$SPRW_OVPN_DNS
 OVPN_CLIENT_NAME=$SPRW_OVPN_CLIENT_NAME
 TIMEZONE=$SPRW_OVPN_TIMEZONE
+OVPN_DOCKER_NETWORK=$SPRW_OVPN_DOCKER_NETWORK
+OVPN_DOCKER_SUBNET=$SPRW_OVPN_DOCKER_SUBNET
+OVPN_INTERNAL_DNS=$SPRW_OVPN_INTERNAL_DNS
+OVPN_DNS_IMAGE=$SPRW_OVPN_DNS_IMAGE
+OVPN_SERVER_ADDR=$SPRW_OVPN_SERVER_ADDR
+OVPN_DNS_ADDR=$SPRW_OVPN_DNS_ADDR
 LETSENCRYPT_METHOD=$SPRW__LETSENCRYPT_METHOD

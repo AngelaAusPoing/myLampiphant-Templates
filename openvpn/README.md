@@ -1,7 +1,8 @@
 # OpenVPN app template
 
-Per-customer OpenVPN stack: `openvpn_c_<customer>`. VPN is optional; a customer
-may run WireGuard, OpenVPN, both, or neither. This directory is the template
+Host stack `openvpn` (customer `_host_`, admin/VPN access to the whole server,
+with internal split DNS) or per-customer stack `openvpn_c_<customer>`. VPN is
+optional; a customer may run WireGuard, OpenVPN, both, or neither. This directory is the template
 only — it does not deploy a stack, change Traefik's static config, open or
 rebind host port 443, or install/configure sslh.
 
@@ -203,3 +204,38 @@ ovpnadmin.sh export-client synology <dir> --split    # + ca.crt, crt, key, tc.ke
   networks, e.g. `backup_default`) and `SPRW_OVPN_HOST_ACCESS_DST` (tunnel destinations)
   in the persistent config, those networks may reach the destinations (own `DOCKER-USER`
   and nat chains, host masquerade). ufw is not touched.
+
+## Host stack with internal DNS (`openvpn`, customer `_host_`)
+
+```
+app.sh openvpn add _host_ --var OVPN_IPV4_CIDR=10.51.1.0/24 --var OVPN_ENDPOINT=<public IP or FQDN> \
+    --var OVPN_DOCKER_NETWORK=vpn-shared --var OVPN_INTERNAL_DNS=true \
+    [--var OVPN_HOST_ACCESS_NETWORKS=backup_default --var OVPN_HOST_ACCESS_DST=<NAS tunnel IP>] \
+    [--var OVPN_DNS_EXCLUDE="<mail host names>"]
+```
+
+- Network `vpn-shared` (`OVPN_DOCKER_SUBNET`, default `172.31.251.0/24`) is created
+  by install.sh: `.1` Docker host (Traefik on 443 via the published port), `.2`
+  OpenVPN (`OVPN_SERVER_ADDR`), `.3` CoreDNS (`OVPN_DNS_ADDR`, image pinned in
+  `profile.template`). The subnet lies inside `172.16.0.0/12`, which every
+  IP-restricted router in the templates allows; VPN traffic reaches Traefik with
+  the OpenVPN container address as source.
+- CoreDNS (`<data>/dns/Corefile`) answers the names in `<data>/dns/internal.hosts`
+  with `OVPN_DNS_TARGET` (default: gateway of the stack network) and forwards
+  everything else to `OVPN_DNS`. No published port; `acl` allows only the stack
+  network and the VPN subnet. AAAA for these names is answered empty, so clients
+  do not bypass the tunnel over IPv6.
+- `internal.hosts` is rebuilt every minute by `<stack>-hostroute.service` from the
+  `Host(\`...\`)` rules of the running containers (minus `OVPN_DNS_EXCLUDE`; keep
+  mail hosts public so IMAP/SMTP do not arrive from a Docker address).
+- Pushed to clients: the route of the stack network, `dhcp-option DNS <.3>` and one
+  `dhcp-option DOMAIN <d>` per domain in `OVPN_DNS_DOMAINS` (auto: registrable
+  domains of the Traefik host names at install time; a new domain needs a
+  redeploy). OpenVPN Connect and OpenVPN GUI then use the resolver only for these
+  domains (split DNS).
+- Clients that must not get DNS (e.g. a NAS): `ovpnadmin.sh set-client-ip` writes a
+  ccd file with `push-remove "dhcp-option"` and without the stack-network route.
+- Moving from a customer stack: stop the old stack, copy `data/` (PKI, ccd,
+  clients) and `secrets/vpn.env`, `add` the host stack, run `set-client-ip` again
+  for fixed clients, then `purge` the old stack. Existing profiles keep working
+  (same remote, port, CA, tls-crypt key).

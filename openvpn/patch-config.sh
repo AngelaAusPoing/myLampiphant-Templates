@@ -30,7 +30,7 @@ OVPN_MASK="${OVPN_MASK:-255.255.255.0}"
 tmp="$(mktemp)"
 # Drop full-tunnel pushes and any previous myLampiphant route/marker lines;
 # they are rewritten below.
-grep -v -E '^keepalive |^client-config-dir |^push "redirect-gateway|^# myLampiphant:|^push "route |^push "dhcp-option DNS|^push "block-outside-dns|^push "block-ipv6|^push "ifconfig-ipv6|^cipher |^data-ciphers |^tls-version-min ' "$CONF" > "$tmp" || true
+grep -v -E '^keepalive |^client-config-dir |^push "redirect-gateway|^# myLampiphant:|^push "route |^push "dhcp-option DNS|^push "dhcp-option DOMAIN|^push "block-outside-dns|^push "block-ipv6|^push "ifconfig-ipv6|^cipher |^data-ciphers |^tls-version-min ' "$CONF" > "$tmp" || true
 
 # Replace the VPN subnet (image default is 10.8.0.0/24).
 if grep -qE '^server ' "$tmp"; then
@@ -70,6 +70,16 @@ fi
         printf 'push "route %s %s"\n' "$CUSTOMER_NET" "$CUSTOMER_MASK"
     fi
     # The VPN subnet itself needs no pushed route (topology subnet adds it).
+    # Internal DNS (host stack): split DNS. OpenVPN Connect / OpenVPN GUI send only
+    # queries for the DOMAIN suffixes to this resolver; everything else keeps the
+    # local DNS. The resolver sits inside the pushed stack-network route.
+    # Clients with a ccd "push-remove dhcp-option" (e.g. a NAS) get none of this.
+    if [ "${OVPN_INTERNAL_DNS:-false}" = true ] && [ -n "${OVPN_DNS_ADDR:-}" ]; then
+        printf 'push "dhcp-option DNS %s"\n' "$OVPN_DNS_ADDR"
+        for d in ${OVPN_DNS_DOMAINS:-}; do
+            printf 'push "dhcp-option DOMAIN %s"\n' "$d"
+        done
+    fi
 } >> "$tmp"
 
 mkdir -p "$(dirname "$CONF")/ccd"
