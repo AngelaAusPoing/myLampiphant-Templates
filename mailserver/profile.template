@@ -6,13 +6,13 @@
 #
 # First install (once per host, customer "_host_"). Values not passed with --var get the defaults below;
 # if a required value is still missing, install.sh stops - review this file and run the command again.
-#   app.sh mailserver add _host_ \
+#   <generator> mailserver add _host_ \
 #     --var APPDOMAIN=mail.example.com --var MAILHOST=mail.example.com \
 #     --var MAILDOMAIN=example.com --var POSTMASTER=postmaster@example.com
 #
 # The mail ports (25/587/993) can only be bound once per host, so this is a single-instance app.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='mailserver'                          # app name
 SPRW__APP_PREFIX='MAIL'                              # app prefix -> SPRW_MAIL_*
 
@@ -54,7 +54,10 @@ SPRW_MAIL_ACCOUNT_PROVISIONER='!!ACCOUNT_PROVISIONER!!'  # FILE or LDAP
 SPRW_MAIL_LDAP_SERVER_HOST='!!LDAP_SERVER_HOST!!'        # e.g. ldap://ldap:389
 SPRW_MAIL_LDAP_SEARCH_BASE='!!LDAP_SEARCH_BASE!!'        # e.g. dc=example,dc=com
 SPRW_MAIL_LDAP_BIND_DN='!!LDAP_BIND_DN!!'                # read-only bind DN
-SPRW_MAIL_IPALLOW_RANGES='!!IPALLOW_RANGES!!'   # allowed source ranges of the restricted routers (VPN networks, comma separated)
+SPRW_MAIL_IPALLOW_RANGES='!!IPALLOW_RANGES!!'
+SPRW_MAIL_DEFAULT_REALM='!!DEFAULT_REALM!!'   # domain appended to logins without @ (short-name login, Dovecot auth_default_domain); none = off
+SPRW_MAIL_RELAYHOST='!!RELAYHOST!!'           # optional smarthost, e.g. [smtp.example.net]:587 (credentials: DATA_DIR/config/postfix-sasl-password.cf); none = deliver directly
+SPRW_MAIL_SPAMHAUS_ONLY='!!SPAMHAUS_ONLY!!'   # true = Rspamd queries only Spamhaus (zen + dbl) via the local resolver   # allowed source ranges of the restricted routers (VPN networks, comma separated)
 
 # ------------------------------------------------------------------------------------------------
 # Do not manually edit the lines below, change the values above instead (defaults for empty values).
@@ -137,9 +140,18 @@ fi
 if [ -z "$SPRW_MAIL_IPALLOW_RANGES" ] || [[ "$SPRW_MAIL_IPALLOW_RANGES" == *'!!'* ]]; then
 	SPRW_MAIL_IPALLOW_RANGES=10.19.14.0/24,10.19.15.0/24,10.19.32.0/24
 fi
+if [ -z "$SPRW_MAIL_DEFAULT_REALM" ] || [[ "$SPRW_MAIL_DEFAULT_REALM" == *'!!'* ]]; then
+	SPRW_MAIL_DEFAULT_REALM=none
+fi
+if [ -z "$SPRW_MAIL_RELAYHOST" ] || [[ "$SPRW_MAIL_RELAYHOST" == *'!!'* ]]; then
+	SPRW_MAIL_RELAYHOST=none
+fi
+if [ -z "$SPRW_MAIL_SPAMHAUS_ONLY" ] || [[ "$SPRW_MAIL_SPAMHAUS_ONLY" == *'!!'* ]]; then
+	SPRW_MAIL_SPAMHAUS_ONLY=true
+fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: app.sh resolves app-specific placeholders by their bare name (placeholder MAILHOST -> variable MAILHOST).
+# Bridge for the generator: it resolves app-specific placeholders by their bare name (placeholder MAILHOST -> variable MAILHOST).
 # These lines mirror the SPRW_MAIL_* values above. Do not edit them - edit the SPRW_MAIL_* values.
 MAILHOST=$SPRW_MAIL_MAILHOST
 MAILDOMAIN=$SPRW_MAIL_MAILDOMAIN
@@ -165,3 +177,6 @@ LDAP_SERVER_HOST=$SPRW_MAIL_LDAP_SERVER_HOST
 LDAP_SEARCH_BASE=$SPRW_MAIL_LDAP_SEARCH_BASE
 LDAP_BIND_DN=$SPRW_MAIL_LDAP_BIND_DN
 IPALLOW_RANGES=$SPRW_MAIL_IPALLOW_RANGES
+DEFAULT_REALM=$SPRW_MAIL_DEFAULT_REALM
+RELAYHOST=$SPRW_MAIL_RELAYHOST
+SPAMHAUS_ONLY=$SPRW_MAIL_SPAMHAUS_ONLY
