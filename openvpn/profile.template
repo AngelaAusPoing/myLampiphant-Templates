@@ -36,7 +36,7 @@ SPRW_OVPN_HOSTNAME='!!OVPN_HOSTNAME!!'           # public TLS name for tcp443_tl
 SPRW_OVPN_MEM_LIMIT='!!OVPN_MEM_LIMIT!!'         # compose mem_limit (e.g. 256m)
 SPRW_OVPN_ENDPOINT='!!OVPN_ENDPOINT!!'           # public host clients connect to (IP or FQDN); udp1194, and fallback
 SPRW_OVPN_SUBNET_INDEX='!!OVPN_SUBNET_INDEX!!'   # <n> in 10.51.<n>.0/24; shared with WireGuard; auto-allocated if empty
-SPRW_OVPN_IPV4_CIDR='!!OVPN_IPV4_CIDR!!'         # OpenVPN client subnet, e.g. 10.51.1.0/24
+SPRW_OVPN_IPV4_CIDR='!!OVPN_IPV4_CIDR!!'         # OpenVPN client subnet, new hosts 10.19.15.0/24 (older hosts: 10.51.<n>.0/24)
 SPRW_OVPN_DNS='!!OVPN_DNS!!'                     # comma-separated resolvers for clients (two used)
 SPRW_OVPN_CLIENT_NAME='!!OVPN_CLIENT_NAME!!'     # first client cert the image creates on first start (revoked after first named client)
 SPRW_OVPN_TIMEZONE='!!TIMEZONE!!'
@@ -50,7 +50,7 @@ SPRW_OVPN_HOST_ACCESS_DST='!!OVPN_HOST_ACCESS_DST!!'
 #   --var OVPN_DOCKER_NETWORK=vpn-shared --var OVPN_INTERNAL_DNS=true
 # (install.sh creates vpn-shared with OVPN_DOCKER_SUBNET; .1 = Docker host, .2 = OpenVPN, .3 = DNS).
 SPRW_OVPN_DOCKER_NETWORK='!!OVPN_DOCKER_NETWORK!!'
-SPRW_OVPN_DOCKER_SUBNET='!!OVPN_DOCKER_SUBNET!!'   # only used when install.sh creates the network (host stack: 172.31.251.0/24)
+SPRW_OVPN_DOCKER_SUBNET='!!OVPN_DOCKER_SUBNET!!'   # only used when install.sh creates the network (host stack: 10.19.32.0/24; existing hosts keep their value, e.g. 172.31.251.0/24)
 # Internal DNS for VPN clients (CoreDNS in the same stack, reachable only from the stack network):
 # Traefik host names (Host(`...`) rules of running containers) resolve to OVPN_DNS_TARGET
 # (default: gateway of the stack network = the Docker host, where Traefik listens on 443);
@@ -102,16 +102,16 @@ if [ -z "$SPRW_OVPN_DOCKER_NETWORK" ] || [[ "$SPRW_OVPN_DOCKER_NETWORK" == *'!!'
 	SPRW_OVPN_DOCKER_NETWORK=c_!!CUSTOMER!!-net
 fi
 if [ -z "$SPRW_OVPN_DOCKER_SUBNET" ] || [[ "$SPRW_OVPN_DOCKER_SUBNET" == *'!!'* ]]; then
-	SPRW_OVPN_DOCKER_SUBNET=172.31.251.0/24
+	SPRW_OVPN_DOCKER_SUBNET=10.19.32.0/24
 fi
 if [ -z "$SPRW_OVPN_INTERNAL_DNS" ] || [[ "$SPRW_OVPN_INTERNAL_DNS" == *'!!'* ]]; then
 	SPRW_OVPN_INTERNAL_DNS=false
 fi
 if [ -z "$SPRW_OVPN_SERVER_ADDR" ] || [[ "$SPRW_OVPN_SERVER_ADDR" == *'!!'* ]]; then
-	SPRW_OVPN_SERVER_ADDR=172.31.251.2
+	SPRW_OVPN_SERVER_ADDR=10.19.32.2
 fi
 if [ -z "$SPRW_OVPN_DNS_ADDR" ] || [[ "$SPRW_OVPN_DNS_ADDR" == *'!!'* ]]; then
-	SPRW_OVPN_DNS_ADDR=172.31.251.3
+	SPRW_OVPN_DNS_ADDR=10.19.32.3
 fi
 if [ -z "$SPRW_OVPN_DNS_IMAGE" ] || [[ "$SPRW_OVPN_DNS_IMAGE" == *'!!'* ]]; then
 	SPRW_OVPN_DNS_IMAGE=coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26

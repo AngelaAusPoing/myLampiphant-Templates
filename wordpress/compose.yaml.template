@@ -104,7 +104,7 @@ services:
       {%- elif EXTERNAL_ACCESS == "false" %}
       # Limit IP access (only VPN and internal networks)
       - "traefik.http.routers.${STACKNAME:-wordpress_d_www_example_com}.middlewares=iprestrict@file"
-      - "traefik.http.middlewares.iprestrict.ipallowlist.sourcerange=10.8.0.0/24,192.168.0.0/16,172.16.0.0/12,127.0.0.1/32"
+      - "traefik.http.middlewares.iprestrict.ipallowlist.sourcerange=10.19.14.0/24,10.19.15.0/24,10.19.32.0/24"
       {%- endif %}
       # Hier Grok-Infos zu Traefik / ACME usw.: https://x.com/i/grok/share/0f44fdb686ef4377a0b3abc4c6f8c9c9
 

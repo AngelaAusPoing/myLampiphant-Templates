@@ -1,0 +1,2 @@
+# Networks created by install.sh (checked by bootstrap.sh before install): name subnet variable
+!!INTERNAL_NETWORK!! !!INTERNAL_SUBNET!! INTERNAL_SUBNET internal

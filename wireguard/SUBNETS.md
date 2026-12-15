@@ -1,5 +1,12 @@
 # VPN subnet allocation
 
+**New servers (from 15.12.2026):** one block per server, 10.19.0.0/16. Host VPN:
+WireGuard **10.19.14.0/24** (--var WG_IPV4_CIDR=10.19.14.0/24), OpenVPN **10.19.15.0/24**
+(--var OVPN_IPV4_CIDR=10.19.15.0/24), vpn-shared 10.19.32.0/24. See core-bootstrap/README.md.
+The per-customer scheme below stays valid for existing hosts (e.g. the first server: 10.51.1.0/24, vpn-shared 172.31.251.0/24).
+
+## Per-customer scheme (existing hosts)
+
 This scheme is shared by the WireGuard template and (later) OpenVPN.
 
 | VPN        | Prefix per customer | Notes                                      |

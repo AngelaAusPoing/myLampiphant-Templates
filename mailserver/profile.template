@@ -54,6 +54,7 @@ SPRW_MAIL_ACCOUNT_PROVISIONER='!!ACCOUNT_PROVISIONER!!'  # FILE or LDAP
 SPRW_MAIL_LDAP_SERVER_HOST='!!LDAP_SERVER_HOST!!'        # e.g. ldap://ldap:389
 SPRW_MAIL_LDAP_SEARCH_BASE='!!LDAP_SEARCH_BASE!!'        # e.g. dc=example,dc=com
 SPRW_MAIL_LDAP_BIND_DN='!!LDAP_BIND_DN!!'                # read-only bind DN
+SPRW_MAIL_IPALLOW_RANGES='!!IPALLOW_RANGES!!'   # allowed source ranges of the restricted routers (VPN networks, comma separated)
 
 # ------------------------------------------------------------------------------------------------
 # Do not manually edit the lines below, change the values above instead (defaults for empty values).
@@ -85,10 +86,10 @@ if [ -z "$SPRW_MAIL_BIND_IP" ] || [[ "$SPRW_MAIL_BIND_IP" == *'!!'* ]]; then
 	SPRW_MAIL_BIND_IP=0.0.0.0
 fi
 if [ -z "$SPRW_MAIL_MAILNET_SUBNET" ] || [[ "$SPRW_MAIL_MAILNET_SUBNET" == *'!!'* ]]; then
-	SPRW_MAIL_MAILNET_SUBNET=172.30.53.0/24
+	SPRW_MAIL_MAILNET_SUBNET=10.19.53.0/24
 fi
 if [ -z "$SPRW_MAIL_RESOLVER_IP" ] || [[ "$SPRW_MAIL_RESOLVER_IP" == *'!!'* ]]; then
-	SPRW_MAIL_RESOLVER_IP=172.30.53.53
+	SPRW_MAIL_RESOLVER_IP=10.19.53.53
 fi
 if [ -z "$SPRW_MAIL_TRAEFIK_ACME_DIR" ] || [[ "$SPRW_MAIL_TRAEFIK_ACME_DIR" == *'!!'* ]]; then
 	SPRW_MAIL_TRAEFIK_ACME_DIR=/opt/docker-data/_host_/traefik
@@ -133,6 +134,9 @@ if [ -z "$SPRW_MAIL_LDAP_SERVER_HOST" ] || [[ "$SPRW_MAIL_LDAP_SERVER_HOST" == *
 	SPRW_MAIL_LDAP_SERVER_HOST=ldap://ldap:389
 fi
 # LDAP_SEARCH_BASE and LDAP_BIND_DN stay empty unless ACCOUNT_PROVISIONER=LDAP (then install/add requires them)
+if [ -z "$SPRW_MAIL_IPALLOW_RANGES" ] || [[ "$SPRW_MAIL_IPALLOW_RANGES" == *'!!'* ]]; then
+	SPRW_MAIL_IPALLOW_RANGES=10.19.14.0/24,10.19.15.0/24,10.19.32.0/24
+fi
 
 # ------------------------------------------------------------------------------------------------
 # Bridge for app.sh: app.sh resolves app-specific placeholders by their bare name (placeholder MAILHOST -> variable MAILHOST).
@@ -160,3 +164,4 @@ ACCOUNT_PROVISIONER=$SPRW_MAIL_ACCOUNT_PROVISIONER
 LDAP_SERVER_HOST=$SPRW_MAIL_LDAP_SERVER_HOST
 LDAP_SEARCH_BASE=$SPRW_MAIL_LDAP_SEARCH_BASE
 LDAP_BIND_DN=$SPRW_MAIL_LDAP_BIND_DN
+IPALLOW_RANGES=$SPRW_MAIL_IPALLOW_RANGES

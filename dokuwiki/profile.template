@@ -58,6 +58,7 @@ SPRW_DOKUWIKI_LDAP_USER_TREE='!!LDAP_USER_TREE!!'      # ou=people,o=<customer>,
 SPRW_DOKUWIKI_LDAP_GROUP_TREE='!!LDAP_GROUP_TREE!!'    # ou=groups,o=<customer>,dc=lampiphant,dc=de
 SPRW_DOKUWIKI_LDAP_ADMIN_GROUP='!!LDAP_ADMIN_GROUP!!'  # LDAP group CN that becomes DokuWiki superuser (@group)
 SPRW_DOKUWIKI_LDAP_BIND_PW_FILE='!!LDAP_BIND_PW_FILE!!'
+SPRW_DOKUWIKI_IPALLOW_RANGES='!!IPALLOW_RANGES!!'   # allowed source ranges of the restricted routers (VPN networks, comma separated)
 
 # ------------------------------------------------------------------------------------------------
 # Do not manually edit the lines below, change the values above instead (defaults for empty values).
@@ -109,6 +110,9 @@ if [ -z "$SPRW_DOKUWIKI_LDAP_BIND_PW_FILE" ] || [[ "$SPRW_DOKUWIKI_LDAP_BIND_PW_
 	SPRW_DOKUWIKI_LDAP_BIND_PW_FILE='/opt/docker-data/_host_/ldap/secrets/readonly.pw'
 fi
 unset _dw_customer
+if [ -z "$SPRW_DOKUWIKI_IPALLOW_RANGES" ] || [[ "$SPRW_DOKUWIKI_IPALLOW_RANGES" == *'!!'* ]]; then
+	SPRW_DOKUWIKI_IPALLOW_RANGES=10.19.14.0/24,10.19.15.0/24,10.19.32.0/24
+fi
 
 # ------------------------------------------------------------------------------------------------
 # Bridge for app.sh: placeholders are resolved by their bare name.
@@ -135,3 +139,4 @@ LDAP_USER_TREE="$SPRW_DOKUWIKI_LDAP_USER_TREE"
 LDAP_GROUP_TREE="$SPRW_DOKUWIKI_LDAP_GROUP_TREE"
 LDAP_ADMIN_GROUP="$SPRW_DOKUWIKI_LDAP_ADMIN_GROUP"
 LDAP_BIND_PW_FILE="$SPRW_DOKUWIKI_LDAP_BIND_PW_FILE"
+IPALLOW_RANGES=$SPRW_DOKUWIKI_IPALLOW_RANGES

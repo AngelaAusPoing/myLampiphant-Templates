@@ -1,0 +1,7 @@
+{
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "50m", "max-file": "3" },
+  "default-address-pools": [
+    { "base": "10.19.128.0/17", "size": 24 }
+  ]
+}

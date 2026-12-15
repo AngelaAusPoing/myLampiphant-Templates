@@ -213,7 +213,7 @@ services:
       - "traefik.docker.network=proxy-shared"
       {%- if SPRW__EXTERNAL_ACCESS == "false" %}
       - "traefik.http.routers.!!STACKNAME!!-webmail.middlewares=!!STACKNAME!!-iprestrict"
-      - "traefik.http.middlewares.!!STACKNAME!!-iprestrict.ipallowlist.sourcerange=10.8.0.0/24,192.168.0.0/16,172.16.0.0/12,127.0.0.1/32"
+      - "traefik.http.middlewares.!!STACKNAME!!-iprestrict.ipallowlist.sourcerange=!!IPALLOW_RANGES!!"
       {%- endif %}
   {%- endif %}
 

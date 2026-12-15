@@ -19,6 +19,7 @@ connection="!!CONNECTION!!"
 local_bind_port="!!LOCAL_BIND_PORT!!"
 proxy_network="!!PROXY_NETWORK!!"
 internal_network="!!INTERNAL_NETWORK!!"
+internal_subnet="!!INTERNAL_SUBNET!!"
 secrets_dir="!!SECRETS_DIR!!"
 master="${secrets_dir}/komodo.env"
 derived_dir="${secrets_dir}/komodo"
@@ -30,7 +31,7 @@ echo "Preparing ${stackname} (https://${appdomain}, connection: ${connection}) .
 # ---------------------------------------------------------------------------
 missing=0
 for v in stackname compose_dir data_dir appdomain db_user connection proxy_network \
-         internal_network secrets_dir; do
+         internal_network internal_subnet secrets_dir; do
     val="${!v}"
     if [ -z "$val" ] || [[ "$val" == *'!!'* ]]; then
         echo "ERROR: ${v} is not set (placeholder unresolved)." >&2
@@ -60,8 +61,17 @@ chmod 700 "$secrets_dir" "$derived_dir" "$data_dir/keys" "$data_dir/encryption"
 
 if ! docker network inspect "$internal_network" >/dev/null 2>&1; then
     # Internal bridge: Core, Periphery and MongoDB talk to each other, no route to the internet.
-    docker network create --driver bridge --internal "$internal_network" >/dev/null
-    echo "Created Docker network ${internal_network} (internal bridge)"
+    if [ "$internal_subnet" = "auto" ]; then
+        docker network create --driver bridge --internal "$internal_network" >/dev/null
+    else
+        docker network create --driver bridge --internal --subnet "$internal_subnet" "$internal_network" >/dev/null
+    fi
+    echo "Created Docker network ${internal_network} (internal bridge, ${internal_subnet})"
+else
+    current_subnet="$(docker network inspect "$internal_network" | python3 -c 'import json,sys; print(" ".join(c.get("Subnet","") for c in (json.load(sys.stdin)[0]["IPAM"]["Config"] or [])))')"
+    if [ "$internal_subnet" != "auto" ] && [ "$current_subnet" != "$internal_subnet" ]; then
+        echo "WARNING: Docker network ${internal_network} exists with ${current_subnet}, configured ${internal_subnet}. Not changed (existing networks are never rebuilt)." >&2
+    fi
 fi
 if ! docker network inspect "$proxy_network" >/dev/null 2>&1; then
     echo "ERROR: Docker network ${proxy_network} is missing. Install traefik first." >&2

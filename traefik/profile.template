@@ -29,6 +29,7 @@ SPRW_TRAEFIK_IPALLOW_RANGES='!!IPALLOW_RANGES!!'             # vpn-only: allowed
 SPRW_TRAEFIK_LOG_LEVEL='!!LOG_LEVEL!!'                       # DEBUG | INFO | WARN | ERROR
 SPRW_TRAEFIK_TIMEZONE='!!TIMEZONE!!'
 SPRW_TRAEFIK_PROXY_NETWORK='!!PROXY_NETWORK!!'               # shared Docker network for all routed apps
+SPRW_TRAEFIK_PROXY_SUBNET='!!PROXY_SUBNET!!'                 # fixed subnet of the proxy network, only used when it is created (auto = Docker pool)
 SPRW_TRAEFIK_SECRETS_DIR='!!SECRETS_DIR!!'                   # host-only secret storage (0700)
 
 # ------------------------------------------------------------------------------------------------
@@ -58,7 +59,7 @@ if [ -z "$SPRW_TRAEFIK_DASHBOARD_USER" ] || [[ "$SPRW_TRAEFIK_DASHBOARD_USER" ==
 	SPRW_TRAEFIK_DASHBOARD_USER=admin
 fi
 if [ -z "$SPRW_TRAEFIK_IPALLOW_RANGES" ] || [[ "$SPRW_TRAEFIK_IPALLOW_RANGES" == *'!!'* ]]; then
-	SPRW_TRAEFIK_IPALLOW_RANGES=10.50.0.0/16,10.8.0.0/24
+	SPRW_TRAEFIK_IPALLOW_RANGES=10.19.14.0/24,10.19.15.0/24,10.19.32.0/24
 fi
 if [ -z "$SPRW_TRAEFIK_LOG_LEVEL" ] || [[ "$SPRW_TRAEFIK_LOG_LEVEL" == *'!!'* ]]; then
 	SPRW_TRAEFIK_LOG_LEVEL=INFO
@@ -68,6 +69,9 @@ if [ -z "$SPRW_TRAEFIK_TIMEZONE" ] || [[ "$SPRW_TRAEFIK_TIMEZONE" == *'!!'* ]]; 
 fi
 if [ -z "$SPRW_TRAEFIK_PROXY_NETWORK" ] || [[ "$SPRW_TRAEFIK_PROXY_NETWORK" == *'!!'* ]]; then
 	SPRW_TRAEFIK_PROXY_NETWORK=proxy-shared
+fi
+if [ -z "$SPRW_TRAEFIK_PROXY_SUBNET" ] || [[ "$SPRW_TRAEFIK_PROXY_SUBNET" == *'!!'* ]]; then
+	SPRW_TRAEFIK_PROXY_SUBNET=10.19.20.0/24
 fi
 if [ -z "$SPRW_TRAEFIK_SECRETS_DIR" ] || [[ "$SPRW_TRAEFIK_SECRETS_DIR" == *'!!'* ]]; then
 	SPRW_TRAEFIK_SECRETS_DIR=/opt/docker/_secrets_
@@ -88,4 +92,5 @@ IPALLOW_RANGES=$SPRW_TRAEFIK_IPALLOW_RANGES
 LOG_LEVEL=$SPRW_TRAEFIK_LOG_LEVEL
 TIMEZONE=$SPRW_TRAEFIK_TIMEZONE
 PROXY_NETWORK=$SPRW_TRAEFIK_PROXY_NETWORK
+PROXY_SUBNET=$SPRW_TRAEFIK_PROXY_SUBNET
 SECRETS_DIR=$SPRW_TRAEFIK_SECRETS_DIR

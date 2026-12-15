@@ -1,0 +1,2 @@
+# Networks created by install.sh (checked by bootstrap.sh before install): name subnet variable
+!!PROXY_NETWORK!! !!PROXY_SUBNET!! PROXY_SUBNET
