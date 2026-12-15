@@ -23,6 +23,7 @@ SPRW_TRAEFIK_ACME_CHALLENGE='!!ACME_CHALLENGE!!'             # dns-01 | http-01
 SPRW_TRAEFIK_ACME_DNS_PROVIDER='!!ACME_DNS_PROVIDER!!'       # lego DNS provider for dns-01 (netcupv1 = netcup API key from a file)
 SPRW_TRAEFIK_ACME_WILDCARD='!!ACME_WILDCARD!!'               # true | false: one wildcard certificate (dns-01 only)
 SPRW_TRAEFIK_ACME_CA='!!ACME_CA!!'                           # production | staging (Let's Encrypt test CA, own storage file)
+SPRW_TRAEFIK_ACME_HTTP_CA='!!ACME_HTTP_CA!!'                 # production | staging: CA of the extra HTTP-01 resolver "letsencrypt-http" (per host, for foreign domains)
 SPRW_TRAEFIK_DASHBOARD_ACCESS='!!DASHBOARD_ACCESS!!'         # public-auth | vpn-only | off
 SPRW_TRAEFIK_DASHBOARD_USER='!!DASHBOARD_USER!!'             # basic-auth user for the dashboard
 SPRW_TRAEFIK_IPALLOW_RANGES='!!IPALLOW_RANGES!!'             # vpn-only: allowed source ranges (comma separated)
@@ -51,6 +52,9 @@ if [ -z "$SPRW_TRAEFIK_ACME_WILDCARD" ] || [[ "$SPRW_TRAEFIK_ACME_WILDCARD" == *
 fi
 if [ -z "$SPRW_TRAEFIK_ACME_CA" ] || [[ "$SPRW_TRAEFIK_ACME_CA" == *'!!'* ]]; then
 	SPRW_TRAEFIK_ACME_CA=production
+fi
+if [ -z "$SPRW_TRAEFIK_ACME_HTTP_CA" ] || [[ "$SPRW_TRAEFIK_ACME_HTTP_CA" == *'!!'* ]]; then
+	SPRW_TRAEFIK_ACME_HTTP_CA=production
 fi
 if [ -z "$SPRW_TRAEFIK_DASHBOARD_ACCESS" ] || [[ "$SPRW_TRAEFIK_DASHBOARD_ACCESS" == *'!!'* ]]; then
 	SPRW_TRAEFIK_DASHBOARD_ACCESS=public-auth
@@ -86,6 +90,7 @@ ACME_CHALLENGE=$SPRW_TRAEFIK_ACME_CHALLENGE
 ACME_DNS_PROVIDER=$SPRW_TRAEFIK_ACME_DNS_PROVIDER
 ACME_WILDCARD=$SPRW_TRAEFIK_ACME_WILDCARD
 ACME_CA=$SPRW_TRAEFIK_ACME_CA
+ACME_HTTP_CA=$SPRW_TRAEFIK_ACME_HTTP_CA
 DASHBOARD_ACCESS=$SPRW_TRAEFIK_DASHBOARD_ACCESS
 DASHBOARD_USER=$SPRW_TRAEFIK_DASHBOARD_USER
 IPALLOW_RANGES=$SPRW_TRAEFIK_IPALLOW_RANGES

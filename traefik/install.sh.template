@@ -21,6 +21,7 @@ acme_challenge="!!ACME_CHALLENGE!!"
 acme_dns_provider="!!ACME_DNS_PROVIDER!!"
 acme_wildcard="!!ACME_WILDCARD!!"
 acme_ca="!!ACME_CA!!"
+acme_http_ca="!!ACME_HTTP_CA!!"
 dashboard_access="!!DASHBOARD_ACCESS!!"
 dashboard_user="!!DASHBOARD_USER!!"
 ipallow_ranges="!!IPALLOW_RANGES!!"
@@ -38,7 +39,7 @@ echo "Preparing ${stackname} (dashboard: ${dashboard_access}, https://${appdomai
 # ---------------------------------------------------------------------------
 missing=0
 for v in stackname compose_dir data_dir appdomain acme_email domain acme_challenge acme_dns_provider \
-         acme_wildcard acme_ca dashboard_access dashboard_user \
+         acme_wildcard acme_ca acme_http_ca dashboard_access dashboard_user \
          ipallow_ranges log_level proxy_network proxy_subnet secrets_dir; do
     val="${!v}"
     if [ -z "$val" ] || [[ "$val" == *'!!'* ]]; then
@@ -53,6 +54,7 @@ esac
 case "$acme_challenge" in dns-01|http-01) ;; *) echo "ERROR: ACME_CHALLENGE must be dns-01 or http-01." >&2; missing=1 ;; esac
 case "$acme_wildcard" in true|false) ;; *) echo "ERROR: ACME_WILDCARD must be true or false." >&2; missing=1 ;; esac
 case "$acme_ca" in production|staging) ;; *) echo "ERROR: ACME_CA must be production or staging." >&2; missing=1 ;; esac
+case "$acme_http_ca" in production|staging) ;; *) echo "ERROR: ACME_HTTP_CA must be production or staging." >&2; missing=1 ;; esac
 if [[ "$acme_email" != *@*.* ]]; then
     echo "ERROR: ACME_EMAIL must be a valid e-mail address for Let's Encrypt." >&2
     missing=1
@@ -88,10 +90,19 @@ acme_storage="acme-staging.json"
 {%- else %}
 acme_storage="acme.json"
 {%- endif %}
-if [ ! -f "$data_dir/$acme_storage" ]; then
-    : > "$data_dir/$acme_storage"
-fi
-chmod 600 "$data_dir/$acme_storage"
+# Extra HTTP-01 resolver "letsencrypt-http" (per host, foreign domains): own storage file,
+# so its CA (ACME_HTTP_CA) can differ from ACME_CA without mixing certificates.
+{%- if ACME_HTTP_CA == "staging" %}
+acme_http_storage="acme-http-staging.json"
+{%- else %}
+acme_http_storage="acme-http.json"
+{%- endif %}
+for f in "$acme_storage" "$acme_http_storage"; do
+    if [ ! -f "$data_dir/$f" ]; then
+        : > "$data_dir/$f"
+    fi
+    chmod 600 "$data_dir/$f"
+done
 
 # DNS-01: the DNS provider credentials are read from files in <secrets>/traefik (never from .env).
 if [ "$acme_challenge" = "dns-01" ]; then
@@ -178,6 +189,17 @@ certificatesResolvers:
       httpChallenge:
         entryPoint: web
 {%- endif %}
+  # Always HTTP-01 (port 80 must reach this host): one certificate per host name,
+  # for domains whose DNS is not managed by the dns-01 provider.
+  letsencrypt-http:
+    acme:
+      email: ${acme_email}
+      storage: /letsencrypt/${acme_http_storage}
+{%- if ACME_HTTP_CA == "staging" %}
+      caServer: https://acme-staging-v02.api.letsencrypt.org/directory
+{%- endif %}
+      httpChallenge:
+        entryPoint: web
 
 providers:
   docker:
@@ -313,7 +335,7 @@ fi
 {%- endif %}
 
 echo "✅ Host preparation done for ${stackname}"
-echo "📁 Config: ${compose_dir}  Certificates: ${data_dir}/${acme_storage} (${acme_challenge}, CA: ${acme_ca})"
+echo "📁 Config: ${compose_dir}  Certificates: ${data_dir}/${acme_storage} (${acme_challenge}, CA: ${acme_ca}), ${data_dir}/${acme_http_storage} (letsencrypt-http, CA: ${acme_http_ca})"
 if [ "$dashboard_access" != "off" ]; then
     echo "🔒 Dashboard: https://${appdomain} (user and password: cat ${secret_file})"
 fi

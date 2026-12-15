@@ -13,6 +13,12 @@
 #     vpn-only    = the same, plus an IP allow list (IPALLOW_RANGES, e.g. the VPN subnet)
 #     off         = no dashboard router (api.dashboard=false in traefik.yml)
 #   ACME_CHALLENGE: dns-01 | http-01     ACME_DNS_PROVIDER: lego provider, default netcupv1
+#   Certificate resolvers (chosen per router by the app stacks, LETSENCRYPT_METHOD in their profile):
+#     letsencrypt       follows ACME_CHALLENGE (dns-01 or http-01), CA = ACME_CA            (LETSENCRYPT_METHOD=acme)
+#     letsencrypt-dns   follows ACME_CHALLENGE, used for the wildcard *.DOMAIN, CA = ACME_CA (LETSENCRYPT_METHOD=dns01)
+#     letsencrypt-http  always HTTP-01 on port 80, one certificate per host, CA = ACME_HTTP_CA
+#                       (LETSENCRYPT_METHOD=http01) - for foreign domains whose DNS is not at the
+#                       dns-01 provider (e.g. customer domains at another registrar). Own storage file.
 #     netcupv1: the API key is read from a file in the secrets directory (traefik/netcupv1-api-key),
 #     other providers: their variables go into traefik/dns.env in the secrets directory (0600)
 services:
