@@ -6,9 +6,9 @@
 # compose/.env files.
 #
 # Install (several stacks per customer, one per domain — same instance type as wordpress):
-#   app.sh dokuwiki add <customer> <domain>
-#   example: app.sh dokuwiki add lapha_de wiki.example.com
-#   LDAP:    app.sh dokuwiki add <customer> <domain> --var DOKUWIKI_AUTH=ldap --var DOKUWIKI_ACCESS=closed
+#   <generator> dokuwiki add <customer> <domain>
+#   example: <generator> dokuwiki add lapha_de wiki.example.com
+#   LDAP:    <generator> dokuwiki add <customer> <domain> --var DOKUWIKI_AUTH=ldap --var DOKUWIKI_ACCESS=closed
 #
 # The stack is named dokuwiki_d_<domain_normalized>.
 #
@@ -18,18 +18,18 @@
 # closed = only logged-in users can read (* @ALL 0, * @user 8) and self-registration is disabled.
 # ldap   = authldap against the host OpenLDAP stack (readonly bind, customer subtree).
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='dokuwiki'
 SPRW__APP_PREFIX='DOKUWIKI'
 
-# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by app.sh)
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by the generator)
 SPRW__APPDOMAIN='!!APPDOMAIN!!'
 SPRW__VOLUME_MODE='!!VOLUME_MODE!!'
 SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='DokuWiki'
 SPRW__HOMER_ICON='fas fa-book'
@@ -115,7 +115,7 @@ if [ -z "$SPRW_DOKUWIKI_IPALLOW_RANGES" ] || [[ "$SPRW_DOKUWIKI_IPALLOW_RANGES" 
 fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 DOKUWIKI_IMAGE="$SPRW_DOKUWIKI_IMAGE"
 DOKUWIKI_MEM_LIMIT="$SPRW_DOKUWIKI_MEM_LIMIT"
 PUID="$SPRW_DOKUWIKI_PUID"

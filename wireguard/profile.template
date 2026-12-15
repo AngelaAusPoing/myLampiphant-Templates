@@ -6,14 +6,14 @@
 # compose/.env files.
 #
 # Install (0-1 stacks per customer):
-#   app.sh wireguard add <customer>
-#   app.sh wireguard add <customer> --var WG_PORT=51821 --var WG_SUBNET_INDEX=2
+#   <generator> wireguard add <customer>
+#   <generator> wireguard add <customer> --var WG_PORT=51821 --var WG_SUBNET_INDEX=2
 #
 # The stack is named wireguard_c_<customer>. The WireGuard UDP port is published
 # on the host. The web UI is bound to 127.0.0.1 only (SSH tunnel, later Authelia).
 # Traefik and port 443 are not involved.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='wireguard'
 SPRW__APP_PREFIX='WG'
 
@@ -71,7 +71,7 @@ if [ -z "$SPRW_WG_TIMEZONE" ] || [[ "$SPRW_WG_TIMEZONE" == *'!!'* ]]; then
 fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 WG_IMAGE=$SPRW_WG_IMAGE
 WG_PORT=$SPRW_WG_PORT
 WG_UI_PORT=$SPRW_WG_UI_PORT

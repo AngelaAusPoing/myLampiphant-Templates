@@ -1,4 +1,4 @@
-# Backup spec for the app "backup" - rendered by app.sh to
+# Backup spec for the app "backup" - rendered to
 # /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
 # The backup app itself: targets (no secrets), the persistent configs of all host apps and the
 # host-only secret store (mounted read-only at <spec_root>/_host_/_secrets_ by compose.yaml).

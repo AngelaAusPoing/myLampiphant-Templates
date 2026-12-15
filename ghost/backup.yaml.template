@@ -1,4 +1,4 @@
-# Backup spec for the app "ghost" - rendered by app.sh to
+# Backup spec for the app "ghost" - rendered to
 # /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
 # MySQL is saved as a dump (consistent while Ghost keeps running); the raw
 # database directory is excluded. No secrets here: the dump reads the password

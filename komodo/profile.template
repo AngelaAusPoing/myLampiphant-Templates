@@ -1,9 +1,9 @@
 #!/bin/bash
 # Default variables for the host app "komodo" (Komodo Core + Periphery + MongoDB)
 #
-# Komodo is part of the core: app.sh deploys every other app through the Komodo
+# Komodo is part of the core: <generator> deploys every other app through the Komodo
 # API, so Komodo itself is installed by core-bootstrap/bootstrap.sh with
-# "docker compose". The bootstrap renders the same templates as app.sh and
+# "docker compose". The bootstrap renders the same templates as <generator> and
 # writes this profile ONCE to <data_root>/_host_/_config_/komodo.env
 # (persistent config). Change values there, not in generated files.
 #
@@ -15,7 +15,7 @@
 # database is encrypted with <data_dir>/encryption/encryption.key (Core only).
 # BOTH directories must be persistent and are part of the backup (see backup.yaml).
 
-# The following variables are read by app.sh / bootstrap.sh
+# The following variables are read by the generator / bootstrap.sh
 SPRW__APP_NAME='komodo'
 SPRW__APP_PREFIX='KOMODO'
 
@@ -111,7 +111,7 @@ if [ -z "$SPRW_KOMODO_LOCAL_BIND_PORT" ] || [[ "$SPRW_KOMODO_LOCAL_BIND_PORT" ==
 fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 EXTERNAL_ACCESS=$SPRW__EXTERNAL_ACCESS
 KOMODO_VERSION=$SPRW_KOMODO_VERSION
 MONGO_IMAGE=$SPRW_KOMODO_MONGO_IMAGE

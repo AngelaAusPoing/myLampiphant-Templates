@@ -6,22 +6,22 @@
 # compose/.env files.
 #
 # Host-level app (once per server, customer "_host_", stack name "authelia"):
-#   app.sh authelia add _host_ --var APPDOMAIN=auth.lampiphant.de
-#   app.sh authelia add _host_ --var APPDOMAIN=auth.lampiphant.de \
+#   <generator> authelia add _host_ --var APPDOMAIN=auth.lampiphant.de
+#   <generator> authelia add _host_ --var APPDOMAIN=auth.lampiphant.de \
 #     --var COOKIE_DOMAINS=lampiphant.de,lapha.de,angelaauspoing.de
 #
-# Requires the host "ldap" stack (read-only bind). app.sh will not auto-install
+# Requires the host "ldap" stack (read-only bind). <generator> will not auto-install
 # ldap first, because both apps live under _host_. Install ldap before authelia.
 #
-# Secrets (JWT, session, storage encryption) are generated once by app.sh
+# Secrets (JWT, session, storage encryption) are generated once by the generator
 # (!!NEW_KEY!!) and written to DATA_DIR/secrets/ by install.sh. They are never
 # sent to Komodo and must never be printed.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='authelia'
 SPRW__APP_PREFIX='AUTHELIA'
 
-# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by app.sh)
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by the generator)
 SPRW__APPDOMAIN='!!APPDOMAIN!!'
 SPRW__VOLUME_MODE='!!VOLUME_MODE!!'
 SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'
@@ -71,7 +71,7 @@ SPRW_AUTHELIA_SMTP_PASSWORD='!!SMTP_PASSWORD!!'
 SPRW_AUTHELIA_SMTP_SENDER='!!SMTP_SENDER!!'
 SPRW_AUTHELIA_SMTP_IDENTIFIER='!!SMTP_IDENTIFIER!!'
 
-# Secrets — generated once by app.sh, stored in this config and in DATA_DIR/secrets only
+# Secrets — generated once by the generator, stored in this config and in DATA_DIR/secrets only
 SPRW_AUTHELIA_JWT_SECRET="!!NEW_KEY!!"
 SPRW_AUTHELIA_SESSION_SECRET="!!NEW_KEY!!"
 SPRW_AUTHELIA_STORAGE_ENCRYPTION_KEY="!!NEW_KEY!!"
@@ -189,7 +189,7 @@ if [ -z "$SPRW_AUTHELIA_ROUTER_RULE" ] || [[ "$SPRW_AUTHELIA_ROUTER_RULE" == *'!
 fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 AUTHELIA_IMAGE="$SPRW_AUTHELIA_IMAGE"
 AUTHELIA_MEM_LIMIT="$SPRW_AUTHELIA_MEM_LIMIT"
 REDIS_IMAGE="$SPRW_AUTHELIA_REDIS_IMAGE"

@@ -25,6 +25,6 @@ which is published for linux/amd64 only. PNG/SVG export runs in the browser; PDF
 draw.io's default (public) export service.
 
 ```bash
-app.sh diagramsnet add <customer>
-app.sh diagramsnet add <customer> --var APPDOMAIN=draw.example.com --var AUTH_PROTECT=true
+<generator> diagramsnet add <customer>
+<generator> diagramsnet add <customer> --var APPDOMAIN=draw.example.com --var AUTH_PROTECT=true
 ```

@@ -6,8 +6,8 @@
 # compose/.env files.
 #
 # Install (one stack per customer; Joplin Server has its own multi-user accounts):
-#   app.sh joplin add <customer>
-#   app.sh joplin add <customer> --var APPDOMAIN=notes.example.com --var AUTH=ldap
+#   <generator> joplin add <customer>
+#   <generator> joplin add <customer> --var APPDOMAIN=notes.example.com --var AUTH=ldap
 #
 # The stack is named joplin_c_<customer>.
 # First login: admin@localhost / admin - change e-mail and password immediately.
@@ -17,7 +17,7 @@
 #   SPRW_JOPLIN_SIGNUP: false (default) | true
 # Joplin Server has no OIDC; LDAP is the only external login.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='joplin'
 SPRW__APP_PREFIX='JOPLIN'
 
@@ -30,7 +30,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='Joplin'
 SPRW__HOMER_ICON='fas fa-sticky-note'
@@ -121,7 +121,7 @@ if [ -z "$SPRW_JOPLIN_LDAP_SERVER" ] || [[ "$SPRW_JOPLIN_LDAP_SERVER" == *'!!'* 
 	SPRW_JOPLIN_LDAP_SERVER=ldap://ldap:389
 fi
 # Directory suffix: taken from the host LDAP app config if present (no secrets are read).
-# Helper (unbraced, not SPRW_*): app.sh expands ${VAR} / $SPRW_* in this file when it
+# Helper (unbraced, not SPRW_*): <generator> expands ${VAR} / $SPRW_* in this file when it
 # is created, so derived defaults must not reference other SPRW_ variables.
 _ldap_sfx=$(sed -n "s/^SPRW_LDAP_BASE_DN=['\"]\{0,1\}\([^'\" #]*\).*/\1/p" /opt/docker-data/_host_/_config_/ldap.env 2>/dev/null | head -1)
 [ -n "$_ldap_sfx" ] || _ldap_sfx='dc=example,dc=com'

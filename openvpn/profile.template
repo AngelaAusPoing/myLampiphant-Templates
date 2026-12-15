@@ -6,8 +6,8 @@
 # compose/.env files.
 #
 # Install (0-1 stacks per customer; optional, independently of WireGuard):
-#   app.sh openvpn add <customer>
-#   app.sh openvpn add <customer> --var OVPN_TRANSPORT=tcp443_tls --var OVPN_HOSTNAME=vpn.example.com
+#   <generator> openvpn add <customer>
+#   <generator> openvpn add <customer> --var OVPN_TRANSPORT=tcp443_tls --var OVPN_HOSTNAME=vpn.example.com
 #
 # The stack is named openvpn_c_<customer>.
 # udp1194 publishes UDP !!OVPN_PORT!! on the host.
@@ -17,7 +17,7 @@
 # Clients need a stunnel (or similar) TLS wrapper. This app does not change
 # Traefik's static config, host port 443, or the firewall for 443.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='openvpn'
 SPRW__APP_PREFIX='OVPN'
 
@@ -134,7 +134,7 @@ fi
 # Hostname default: vpn.<customer DOMAIN>. Resolved later by install.sh if still empty.
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 OVPN_IMAGE=$SPRW_OVPN_IMAGE
 OVPN_TRANSPORT=$SPRW_OVPN_TRANSPORT
 OVPN_PORT=$SPRW_OVPN_PORT

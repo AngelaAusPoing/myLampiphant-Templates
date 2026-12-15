@@ -6,13 +6,13 @@
 # compose/.env files.
 #
 # Install (several stacks per customer, one per domain):
-#   app.sh nginx add <customer> <domain>
-#   app.sh nginx add lapha_de www.lapha.de
+#   <generator> nginx add <customer> <domain>
+#   <generator> nginx add lapha_de www.lapha.de
 #
 # The stack is named nginx_d_<domain_normalized>, e.g. nginx_d_www_lapha_de.
 # Put the website into /opt/docker-data/<customer>/nginx_d_<domain>/html.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='nginx'
 SPRW__APP_PREFIX='NGINX'
 
@@ -25,7 +25,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='Website'
 SPRW__HOMER_ICON='fas fa-globe'

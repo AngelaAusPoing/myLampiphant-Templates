@@ -1,7 +1,7 @@
 # App "komodo" - compose template (host app, compose project "komodo")
 # Komodo Core (web UI + API), Komodo Periphery (agent on this host) and MongoDB.
 #
-# Core app: started by core-bootstrap/bootstrap.sh with "docker compose" (app.sh
+# Core app: started by core-bootstrap/bootstrap.sh with "docker compose" (the generator
 # needs a running Komodo). Komodo does not manage its own stack: all containers
 # carry komodo.skip. Generated from _templates_/komodo/compose.yaml.template -
 # do not edit, edit the template or the persistent config.

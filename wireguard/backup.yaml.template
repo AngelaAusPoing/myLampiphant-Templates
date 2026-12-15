@@ -1,4 +1,4 @@
-# Backup spec for the app "wireguard" - rendered by app.sh to
+# Backup spec for the app "wireguard" - rendered to
 # /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
 # wg-easy: data holds a small SQLite database that is copied while the container runs
 # (crash-consistent; the file is only written when peers are changed in the UI).

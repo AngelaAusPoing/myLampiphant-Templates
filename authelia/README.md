@@ -6,11 +6,11 @@ Nothing in this template is deployed automatically. Traefik static configuration
 
 ## Install (later, when RAM allows)
 
-The host `ldap` stack must already be installed (read-only bind). `app.sh` will not auto-install it, because both apps live under `_host_`.
+The host `ldap` stack must already be installed (read-only bind). `the generator` will not auto-install it, because both apps live under `_host_`.
 
 ```bash
-app.sh authelia add _host_ --var APPDOMAIN=auth.lampiphant.de
-app.sh authelia add _host_ \
+<generator> authelia add _host_ --var APPDOMAIN=auth.lampiphant.de
+<generator> authelia add _host_ \
   --var APPDOMAIN=auth.lampiphant.de \
   --var COOKIE_DOMAINS=lampiphant.de,lapha.de,angelaauspoing.de
 ```
@@ -49,7 +49,7 @@ Create a DNS A record for every portal host before starting the stack. By defaul
 | `LDAP_USERNAME_ATTRIBUTE` | `uid` | Authelia username (`uid` or `mail`) |
 | `SMTP_HOST` / `SMTP_PORT` | `mail.lapha.de` / `587` | Mailserver on `mail-shared` when `NOTIFIER=smtp` |
 
-Secrets (`JWT_SECRET`, `SESSION_SECRET`, `STORAGE_ENCRYPTION_KEY`) are generated once by app.sh (`!!NEW_KEY!!`) and written to `DATA_DIR/secrets/`. The LDAP bind password is copied from `/opt/docker-data/_host_/ldap/secrets/readonly.pw`. None of these are written to the Komodo `.env`.
+Secrets (`JWT_SECRET`, `SESSION_SECRET`, `STORAGE_ENCRYPTION_KEY`) are generated once by the generator (`!!NEW_KEY!!`) and written to `DATA_DIR/secrets/`. The LDAP bind password is copied from `/opt/docker-data/_host_/ldap/secrets/readonly.pw`. None of these are written to the Komodo `.env`.
 
 Password change/reset in Authelia is disabled: the bind is read-only. Use `ldapadmin.sh set-password`.
 

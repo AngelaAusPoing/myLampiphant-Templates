@@ -1,11 +1,11 @@
 # Matrix (Synapse + Element)
 
-Generic myLampiphant template. Install with app.sh, not the retired `matrix.sh`.
+Generic myLampiphant template. Install with the generator, not the retired `matrix.sh`.
 
 ```bash
-app.sh matrix add <customer> <apex-domain>
+<generator> matrix add <customer> <apex-domain>
 # example
-app.sh matrix add lapha_de lapha.de
+<generator> matrix add lapha_de lapha.de
 ```
 
 The stack is named `matrix_d_<apex_normalized>` (per-domain, like WordPress and Ghost).

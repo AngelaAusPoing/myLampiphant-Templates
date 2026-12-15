@@ -6,8 +6,8 @@
 # compose/.env files.
 #
 # Install (one stack per customer; Postiz has teams and several users):
-#   app.sh postiz add <customer>
-#   app.sh postiz add <customer> --var APPDOMAIN=social.example.com
+#   <generator> postiz add <customer>
+#   <generator> postiz add <customer> --var APPDOMAIN=social.example.com
 #
 # The stack is named postiz_c_<customer>.
 # Register the first user in the web UI, then set REGISTRATION=closed and redeploy.
@@ -22,7 +22,7 @@
 #   SPRW_POSTIZ_PROVIDER_<NAME>: true | false   (one switch per social network)
 # Postiz has no LDAP.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='postiz'
 SPRW__APP_PREFIX='POSTIZ'
 
@@ -35,7 +35,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='Postiz'
 SPRW__HOMER_ICON='fas fa-share-alt'

@@ -7,19 +7,19 @@
 # and must never be regenerated on update or redeploy.
 #
 # Install (several stacks per customer, one per homeserver domain):
-#   app.sh matrix add <customer> <apex-domain>
-#   example: app.sh matrix add lapha_de lapha.de
+#   <generator> matrix add <customer> <apex-domain>
+#   example: <generator> matrix add lapha_de lapha.de
 #
 # The stack is named matrix_d_<domain_normalized>, e.g. matrix_d_lapha_de.
 # Homeserver names are @user:<apex-domain>. Synapse is served at matrix.<apex>,
 # Element at chat.<apex>, and /.well-known/matrix/* on the apex (high-priority
 # Traefik rule so it can coexist with a website on the same host).
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='matrix'
 SPRW__APP_PREFIX='MATRIX'
 
-# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by app.sh)
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by the generator)
 SPRW__APPDOMAIN='!!APPDOMAIN!!'                     # Homeserver name / apex domain (e.g. lapha.de)
 SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                 # bind, named_bind, or managed
 SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTPS)
@@ -73,7 +73,7 @@ if [ -z "$SPRW__HOMER_URL" ] || [[ "$SPRW__HOMER_URL" == *'!!'* ]]; then
 	SPRW__HOMER_URL="https://chat.${SPRW__APPDOMAIN}"
 fi
 
-# Bridge for app.sh
+# Bridge for the generator
 HOMER_LINK="$SPRW__HOMER_LINK"
 HOMER_NAME="$SPRW__HOMER_NAME"
 HOMER_ICON="$SPRW__HOMER_ICON"

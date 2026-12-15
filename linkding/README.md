@@ -25,6 +25,6 @@ Typically well under 200 MB idle. Default `mem_limit` 256m.
 The initial admin password is generated into the persistent config (`/opt/docker-data/<customer>/_config_/linkding_c_<customer>.env`) and is never printed. It is not asked again after the first start if the user already exists.
 
 ```bash
-app.sh linkding add <customer>
-app.sh linkding add <customer> --var APPDOMAIN=links.example.com --var AUTH=proxy
+<generator> linkding add <customer>
+<generator> linkding add <customer> --var APPDOMAIN=links.example.com --var AUTH=proxy
 ```

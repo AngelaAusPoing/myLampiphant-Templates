@@ -19,7 +19,7 @@ restart that wiki.
 | `EXTERNAL_ACCESS` | `true` \| `false` | `true` | public vs IP allow-list |
 | `AUTH_PROTECT` | `true` \| `false` | `false` | Traefik ForwardAuth via host Authelia |
 
-LDAP-only placeholders (filled by `app.sh` from the profile, override with `--var`):
+LDAP-only placeholders (filled by `the generator` from the profile, override with `--var`):
 
 - `LDAP_SERVER` — default `ldap://ldap:389` on the internal `ldap-shared` network
 - `LDAP_BIND_DN` — default `cn=readonly,ou=system,dc=lampiphant,dc=de` (same read-only account as the mailserver)
@@ -29,9 +29,9 @@ LDAP-only placeholders (filled by `app.sh` from the profile, override with `--va
 - `LDAP_BIND_PW_FILE` — host path of the read-only bind secret (default `/opt/docker-data/_host_/ldap/secrets/readonly.pw`). Never put the password in Komodo `.env` or in git.
 
 ```bash
-app.sh dokuwiki add <customer> <domain>
-app.sh dokuwiki add <customer> <domain> --var DOKUWIKI_AUTH=ldap --var DOKUWIKI_ACCESS=closed
-app.sh dokuwiki add lampiphant_de wiki.lampiphant.de --var DOKUWIKI_AUTH=ldap --var DOKUWIKI_ACCESS=closed
+<generator> dokuwiki add <customer> <domain>
+<generator> dokuwiki add <customer> <domain> --var DOKUWIKI_AUTH=ldap --var DOKUWIKI_ACCESS=closed
+<generator> dokuwiki add lampiphant_de wiki.lampiphant.de --var DOKUWIKI_AUTH=ldap --var DOKUWIKI_ACCESS=closed
 ```
 
 Finish the web installer first (creates `conf/local.php` and the initial local
@@ -46,7 +46,7 @@ administration (groupOfNames with `member` DNs, matching the authldap
 `groupfilter`). The `memberOf` overlay is already enabled on the directory:
 
 ```bash
-/opt/docker/_apps_/generated/ldap/ldapadmin.sh add-group wiki-admin \
+<generated-ldap-stack-dir>/ldapadmin.sh add-group wiki-admin \
   --org <customer> --member <uid>
 # further members:  ... add-member wiki-admin --org <customer> --member <uid>
 # list:             ... list-groups --org <customer>
@@ -86,7 +86,7 @@ linuxserver paths on this host (inside the data volume):
 Suggested steps (do not run them against wiki.lapha.de):
 
 1. Install a fresh stack for the target domain and complete the web installer once.
-2. Stop the stack (`app.sh dokuwiki stop <customer> <domain>`).
+2. Stop the stack (`<generator> dokuwiki stop <customer> <domain>`).
 3. Copy `pages`, `media`, `meta`, `attic` (and media_attic / media_meta) over the
    new `config/dokuwiki/data/` trees. Keep the linuxserver `savedir` from the
    new `local.php` (`/app/www/public/data`); do not paste a Synology `savedir`.

@@ -1,4 +1,4 @@
-# Backup spec for the app "ldap" - rendered by app.sh to
+# Backup spec for the app "ldap" - rendered to
 # /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
 # The daily LDIF export (sidecar "backup", 14 copies) is the consistent copy of the directory;
 # the raw slapd database (data) is excluded. config = cn=config, lam = LAM configuration.

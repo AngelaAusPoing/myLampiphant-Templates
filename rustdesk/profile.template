@@ -6,8 +6,8 @@
 # compose/.env files.
 #
 # Install (one stack per customer):
-#   app.sh rustdesk add <customer>
-#   app.sh rustdesk add lapha_de --var APPDOMAIN=rustdesk.lapha.de
+#   <generator> rustdesk add <customer>
+#   <generator> rustdesk add lapha_de --var APPDOMAIN=rustdesk.lapha.de
 #
 # The stack is named rustdesk_c_<customer>, e.g. rustdesk_c_lapha_de.
 # APPDOMAIN needs a DNS A record to this host; there is no web UI and no
@@ -17,7 +17,7 @@
 # Options (Jinja2 / Docusaurus buttons):
 #   RUSTDESK_ENCRYPTED_ONLY: true (default) | false   only clients that know the key may connect
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='rustdesk'
 SPRW__APP_PREFIX='RUSTDESK'
 

@@ -6,8 +6,8 @@
 # compose/.env files.
 #
 # Install (one stack per customer; Immich has its own multi-user accounts):
-#   app.sh immich add <customer>
-#   app.sh immich add <customer> --var APPDOMAIN=photos.example.com --var ML_ENABLED=true
+#   <generator> immich add <customer>
+#   <generator> immich add <customer> --var APPDOMAIN=photos.example.com --var ML_ENABLED=true
 #
 # The stack is named immich_c_<customer>.
 # The first account created in the web UI becomes the admin.
@@ -17,7 +17,7 @@
 #   SPRW_IMMICH_DB_STORAGE: ssd (default) | hdd
 # Login via OIDC (OAuth) is configured later in the Immich admin UI; Immich has no LDAP.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='immich'
 SPRW__APP_PREFIX='IMMICH'
 
@@ -30,7 +30,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='Immich'
 SPRW__HOMER_ICON='fas fa-images'

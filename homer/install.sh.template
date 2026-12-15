@@ -50,10 +50,10 @@ if command -v docker >/dev/null 2>&1 && docker image inspect "$HOMER_IMAGE" >/de
 		|| true
 fi
 
-# linux/UID 1000, same as the container. Literals so app.sh does not expand them away.
+# linux/UID 1000, same as the container. Literals so <generator> does not expand them away.
 chown -R 1000:1000 "$DATA_DIR/assets" || true
 
 echo "Installation files prepared."
 echo "URL: https://${APPDOMAIN}"
 echo "Data: ${DATA_DIR}"
-echo "Edit ${CONFIG} to customise the dashboard; app.sh keeps app tiles in sync when HOMER_LINK is true."
+echo "Edit ${CONFIG} to customise the dashboard; <generator> keeps app tiles in sync when HOMER_LINK is true."

@@ -142,9 +142,9 @@ data volume and must not be committed.
 ## Install (later, not done by this change)
 
 ```
-app.sh openvpn add <customer>
-app.sh openvpn add <customer> --var OVPN_TRANSPORT=tcp443_tls
-app.sh openvpn add <customer> --var OVPN_TRANSPORT=tcp443_tls --var OVPN_HOSTNAME=vpn.example.com
+<generator> openvpn add <customer>
+<generator> openvpn add <customer> --var OVPN_TRANSPORT=tcp443_tls
+<generator> openvpn add <customer> --var OVPN_TRANSPORT=tcp443_tls --var OVPN_HOSTNAME=vpn.example.com
 ```
 
 `install.sh` is idempotent, refuses `_host_`, reuses the shared
@@ -197,7 +197,7 @@ requires a DNS name (not an IP).
 
 - First install of a customer: seed `SPRW_OVPN_SUBNET_INDEX`, `SPRW_OVPN_IPV4_CIDR`
   and `SPRW_OVPN_ENDPOINT` in the persistent config (or pass `--var`) before
-  `app.sh openvpn add`. app.sh otherwise bakes unresolved `!!...!!` text into
+  `<generator> openvpn add`. `<generator>` otherwise bakes unresolved `!!...!!` text into
   `install.sh` (same behaviour as the wireguard template). Use the index the
   customer already has in `vpn-subnets.conf`, so OpenVPN and WireGuard share `<n>`.
 - The image script resets `PATH` and ends with `exec openvpn`, so a PATH shim is
@@ -237,7 +237,7 @@ ovpnadmin.sh export-client synology <dir> --split    # + ca.crt, crt, key, tc.ke
 ## Host stack with internal DNS (`openvpn`, customer `_host_`)
 
 ```
-app.sh openvpn add _host_ --var OVPN_IPV4_CIDR=10.51.1.0/24 --var OVPN_ENDPOINT=<public IP or FQDN> \
+<generator> openvpn add _host_ --var OVPN_IPV4_CIDR=10.51.1.0/24 --var OVPN_ENDPOINT=<public IP or FQDN> \
     --var OVPN_DOCKER_NETWORK=vpn-shared --var OVPN_INTERNAL_DNS=true \
     [--var OVPN_HOST_ACCESS_NETWORKS=backup_default --var OVPN_HOST_ACCESS_DST=<NAS tunnel IP>] \
     [--var OVPN_DNS_EXCLUDE="<mail host names>"]
@@ -274,7 +274,7 @@ app.sh openvpn add _host_ --var OVPN_IPV4_CIDR=10.51.1.0/24 --var OVPN_ENDPOINT=
 `SPRW_OVPN_DNS_STATIC` (persistent config), comma separated `name=ip`, e.g.
 `hetzner1.lampiphant.de=172.31.251.1,hetzner1=172.31.251.1`. The hostroute service
 appends these lines every time it regenerates `dns/internal.hosts`. Apply with
-`app.sh openvpn install _host_` (no container restart) and restart
+`<generator> openvpn install _host_` (no container restart) and restart
 `<stack>-hostroute.service`; `redeploy` does not re-run install.sh.
 A bare short name is answered by the resolver, but a Windows client only asks the
 VPN resolver for names under the pushed `DOMAIN` suffixes, so use the FQDN.

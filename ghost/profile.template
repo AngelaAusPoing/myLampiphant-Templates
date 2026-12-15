@@ -6,12 +6,12 @@
 # compose/.env files.
 #
 # Install (several stacks per customer, one per domain):
-#   app.sh ghost add <customer> <domain>
-#   app.sh ghost add lapha_de ghost.lapha.de
+#   <generator> ghost add <customer> <domain>
+#   <generator> ghost add lapha_de ghost.lapha.de
 #
 # The stack is named ghost_d_<domain_normalized>, e.g. ghost_d_ghost_lapha_de.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='ghost'
 SPRW__APP_PREFIX='GHOST'
 
@@ -24,7 +24,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='Ghost'
 SPRW__HOMER_ICON='fas fa-ghost'

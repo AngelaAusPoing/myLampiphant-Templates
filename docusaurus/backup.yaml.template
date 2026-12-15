@@ -1,4 +1,4 @@
-# Backup spec for the app "docusaurus" - rendered by app.sh to
+# Backup spec for the app "docusaurus" - rendered to
 # /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
 # Working copy of the documentation site (git is authoritative; this keeps uncommitted work).
 # node_modules and build output are rebuilt and excluded.

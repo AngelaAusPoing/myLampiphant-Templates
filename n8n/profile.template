@@ -6,13 +6,13 @@
 # compose/.env files.
 #
 # Install (one stack per customer):
-#   app.sh n8n add <customer>
-#   app.sh n8n add lapha_de --var APPDOMAIN=n8n.lapha.de
+#   <generator> n8n add <customer>
+#   <generator> n8n add lapha_de --var APPDOMAIN=n8n.lapha.de
 #
 # The stack is named n8n_c_<customer>, e.g. n8n_c_lapha_de.
 # The first user is created in the n8n web UI (owner account).
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='n8n'
 SPRW__APP_PREFIX='N8N'
 
@@ -25,7 +25,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='n8n'
 SPRW__HOMER_ICON='fas fa-project-diagram'

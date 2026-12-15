@@ -6,24 +6,24 @@
 # compose/.env files.
 #
 # Install (one stack per customer):
-#   app.sh linkding add <customer>
-#   app.sh linkding add <customer> --var APPDOMAIN=links.example.com
-#   app.sh linkding add <customer> --var AUTH=proxy
+#   <generator> linkding add <customer>
+#   <generator> linkding add <customer> --var APPDOMAIN=links.example.com
+#   <generator> linkding add <customer> --var AUTH=proxy
 #
 # The stack is named linkding_c_<customer>.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='linkding'
 SPRW__APP_PREFIX='LINKDING'
 
-# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by app.sh)
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by the generator)
 SPRW__APPDOMAIN='!!APPDOMAIN!!'                     # e.g. links.example.com
 SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                 # bind, named_bind, or managed
 SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTPS)
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='linkding'
 SPRW__HOMER_ICON='fas fa-bookmark'
@@ -82,7 +82,7 @@ if [ -z "$SPRW_LINKDING_SUPERUSER_NAME" ] || [[ "$SPRW_LINKDING_SUPERUSER_NAME" 
 fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 APPDOMAIN="$SPRW__APPDOMAIN"
 VOLUME_MODE="$SPRW__VOLUME_MODE"
 HTTP_REDIRECT="$SPRW__HTTP_REDIRECT"

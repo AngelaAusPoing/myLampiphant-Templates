@@ -6,8 +6,8 @@
 # compose/.env files.
 #
 # Install (one stack per customer):
-#   app.sh gitea add <customer>
-#   app.sh gitea add lapha_de --var APPDOMAIN=git.lapha.de
+#   <generator> gitea add <customer>
+#   <generator> gitea add lapha_de --var APPDOMAIN=git.lapha.de
 #
 # The stack is named gitea_c_<customer>, e.g. gitea_c_lapha_de.
 #
@@ -15,7 +15,7 @@
 #   GITEA_SSH_ENABLED:  true (default) | false   publish the Git SSH port on the host
 #   GITEA_REGISTRATION: closed (default) | open  self-registration on the web UI
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='gitea'
 SPRW__APP_PREFIX='GITEA'
 
@@ -28,7 +28,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='Gitea'
 SPRW__HOMER_ICON='fab fa-git-alt'

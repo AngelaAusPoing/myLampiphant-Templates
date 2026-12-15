@@ -6,15 +6,15 @@
 # compose/.env files.
 #
 # Install (several stacks per customer, one per domain):
-#   app.sh easyappointments add <customer> <domain>
-#   app.sh easyappointments add lapha_de buchung.lapha.de
+#   <generator> easyappointments add <customer> <domain>
+#   <generator> easyappointments add lapha_de buchung.lapha.de
 #
 # The stack is named easyappointments_d_<domain_normalized>.
 #
 # Options (Jinja2 / Docusaurus buttons):
 #   EASYAPPOINTMENTS_MAIL_ENABLED: false (default) | true   SMTP notifications
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='easyappointments'
 SPRW__APP_PREFIX='EASYAPPOINTMENTS'
 
@@ -27,7 +27,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='Terminbuchung'
 SPRW__HOMER_ICON='fas fa-calendar-check'

@@ -67,7 +67,7 @@ Limits of this approach:
 Host (normally automatic when the first customer is installed):
 
 ```bash
-app.sh jitsi add _host_
+<generator> jitsi add _host_
 # optional: --var JVB_ADVERTISE_IPS=203.0.113.10 --var JVB_PORT=10000
 ```
 
@@ -76,11 +76,11 @@ meeting host with `--var`, **not** as a positional domain (a positional domain
 would create `jitsi_d_{domain}`):
 
 ```bash
-app.sh jitsi add <customer> --var APPDOMAIN=meet.example.com
-app.sh jitsi add <customer> --var APPDOMAIN=meet.example.com --var JITSI_WHITEBOARD=true
+<generator> jitsi add <customer> --var APPDOMAIN=meet.example.com
+<generator> jitsi add <customer> --var APPDOMAIN=meet.example.com --var JITSI_WHITEBOARD=true
 ```
 
-`profile.template` declares `SPRW__REQUIRES_HOST_APPS=jitsi`. app.sh installs
+`profile.template` declares `SPRW__REQUIRES_HOST_APPS=jitsi`. `<generator>` installs
 the host stack first when it is missing. This is a generic hook, not a Jitsi
 special case.
 
@@ -133,7 +133,7 @@ OpenVPN/sslh) already use it.
 ## Secrets
 
 Passwords (`JICOFO_AUTH_PASSWORD`, `JVB_AUTH_PASSWORD`, Jibri accounts) are
-created by app.sh (`!!NEW_PASSWORD!!`) and written only to the persistent
+created by the generator (`!!NEW_PASSWORD!!`) and written only to the persistent
 config and to `!!DATA_DIR!!/secrets/`. They are not placed in the Komodo `.env`.
 Drop-ins under `_host_/jitsi/xmpp-servers/` are mode 600 and stay on the host.
 

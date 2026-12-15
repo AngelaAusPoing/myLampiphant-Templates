@@ -28,6 +28,6 @@ The ultra-lite image has no login. Use `AUTH_PROTECT=true` (Authelia) and/or `EX
 | `VOLUME_MODE` | `bind` \| `named_bind` \| `managed` | `bind` | configs, logs, customFiles, pipeline, storage, tessdata |
 
 ```bash
-app.sh stirling-pdf add <customer>
-app.sh stirling-pdf add <customer> --var APPDOMAIN=pdf.example.com --var IMAGE_VARIANT=ultra-lite --var AUTH_PROTECT=true
+<generator> stirling-pdf add <customer>
+<generator> stirling-pdf add <customer> --var APPDOMAIN=pdf.example.com --var IMAGE_VARIANT=ultra-lite --var AUTH_PROTECT=true
 ```

@@ -23,7 +23,7 @@ SPRW_IMMICH_TIMEZONE=Europe/Berlin
 SPRW_IMMICH_UPLOAD_DIR=!!UPLOAD_DIR!!
 SPRW_IMMICH_INTERNAL_SOURCERANGE=!!INTERNAL_SOURCERANGE!!
 
-# === Database (Immich allows only A-Za-z0-9 in the password; app.sh generates such values) ===
+# === Database (Immich allows only A-Za-z0-9 in the password; <generator> generates such values) ===
 SPRW_IMMICH_DB_NAME=immich
 SPRW_IMMICH_DB_USER=immich
 SPRW_IMMICH_DB_PASSWORD=!!DB_PASSWORD!!

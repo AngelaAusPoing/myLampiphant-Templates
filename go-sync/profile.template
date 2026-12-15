@@ -6,8 +6,8 @@
 # compose/.env files.
 #
 # Install (one stack per customer):
-#   app.sh go-sync add <customer>
-#   app.sh go-sync add <customer> --var APPDOMAIN=brave-sync.example.com
+#   <generator> go-sync add <customer>
+#   <generator> go-sync add <customer> --var APPDOMAIN=brave-sync.example.com
 #
 # The stack is named go-sync_c_<customer>.
 #
@@ -29,11 +29,11 @@
 # treat it like an unlisted link: it ends up in the Traefik labels (Komodo) and in
 # the Brave start parameters. /metrics and the health check are never published.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='go-sync'
 SPRW__APP_PREFIX='GOSYNC'
 
-# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by app.sh)
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by the generator)
 SPRW__APPDOMAIN='!!APPDOMAIN!!'                     # e.g. brave-sync.example.com
 SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                 # bind, named_bind, or managed
 SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTPS)
@@ -125,7 +125,7 @@ if [ -z "$SPRW_GOSYNC_TIMEZONE" ] || [[ "$SPRW_GOSYNC_TIMEZONE" == *'!!'* ]]; th
 fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 APPDOMAIN="$SPRW__APPDOMAIN"
 VOLUME_MODE="$SPRW__VOLUME_MODE"
 HTTP_REDIRECT="$SPRW__HTTP_REDIRECT"

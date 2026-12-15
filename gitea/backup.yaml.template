@@ -1,4 +1,4 @@
-# Backup spec for the app "gitea" - rendered by app.sh to
+# Backup spec for the app "gitea" - rendered to
 # /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
 # MariaDB is saved as a dump (consistent while Gitea keeps running); the raw database
 # directory is excluded. /data holds repositories, attachments and app.ini.

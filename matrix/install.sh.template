@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prepare Matrix (Synapse + Element + well-known) data directories and configs.
-# Secrets are read from the persistent app.sh config and are never printed,
+# Secrets are read from the persistent config and are never printed,
 # never regenerated if homeserver.yaml already exists, and never echoed.
 set -euo pipefail
 set +x

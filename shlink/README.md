@@ -37,6 +37,6 @@ A GeoLite2 license key is optional. If unset, visit geolocation is off; do not s
 empty. Pass it with `--var GEOLITE_LICENSE_KEY=...` when needed (free MaxMind account).
 
 ```bash
-app.sh shlink add <customer> go.example.com
-app.sh shlink add <customer> go.example.com --var UI_DOMAIN=ui.go.example.com --var AUTH_PROTECT=true
+<generator> shlink add <customer> go.example.com
+<generator> shlink add <customer> go.example.com --var UI_DOMAIN=ui.go.example.com --var AUTH_PROTECT=true
 ```

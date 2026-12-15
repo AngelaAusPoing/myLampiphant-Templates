@@ -2,7 +2,7 @@
 # backupctl - backup runner of the host app "backup" (restic).
 #
 # Reads the per-stack backup specs <spec_root>/<customer>/_backup_/<stack>.yaml
-# (rendered by app.sh from <app>/backup.yaml.template), dumps databases through
+# (rendered from <app>/backup.yaml.template), dumps databases through
 # the filtered Docker socket proxy and stores everything in restic repositories.
 # Targets are defined in <data_dir>/targets/<target>.conf (no secrets); the
 # repository password is <secrets_dir>/<target>.pw (or <target>.<customer>.pw).

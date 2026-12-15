@@ -5,13 +5,13 @@
 # (persistent config). Change values there, not in the generated compose/.env files.
 #
 # First install (once per host, customer "_host_"):
-#   app.sh ldap add _host_ \
+#   <generator> ldap add _host_ \
 #     --var LDAP_BASE_DN=dc=example,dc=com --var LDAP_ORGANISATION=Example
 #
 # Host-level app: the stack is named "ldap". LDAP listens only on the internal
 # ldap-shared network. LAM is bound to 127.0.0.1 and is reached via an SSH tunnel.
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='ldap'
 SPRW__APP_PREFIX='LDAP'
 
@@ -70,7 +70,7 @@ if [ -z "$SPRW_LDAP_BACKUP_INTERVAL" ] || [[ "$SPRW_LDAP_BACKUP_INTERVAL" == *'!
 fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 LDAP_BASE_DN=$SPRW_LDAP_BASE_DN
 LDAP_ORGANISATION=$SPRW_LDAP_ORGANISATION
 LDAP_ROOT_DN=$SPRW_LDAP_ROOT_DN

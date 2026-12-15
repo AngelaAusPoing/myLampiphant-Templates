@@ -1,4 +1,4 @@
-# Backup spec for the app "homer" - rendered by app.sh to
+# Backup spec for the app "homer" - rendered to
 # /opt/docker-data/<customer>/_backup_/<stack>.yaml (format: docs "backup.yaml").
 # Dashboard assets (config.yml, icons).
 # No secrets here (passwords are only referenced by variable name inside the DB container).

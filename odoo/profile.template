@@ -4,11 +4,11 @@
 # This file is generated ONCE into /opt/docker-data/<customer>/_config_/<app_dir>.env
 # and then kept (persistent config). Change values there, not in the generated
 # compose/.env files. The database password is generated once here and never
-# regenerated; app.sh only reads it from this file.
+# regenerated; <generator> only reads it from this file.
 #
 # Install (one stack per customer):
-#   app.sh odoo add <customer>
-#   app.sh odoo add <customer> --var APPDOMAIN=erp.example.com
+#   <generator> odoo add <customer>
+#   <generator> odoo add <customer> --var APPDOMAIN=erp.example.com
 #
 # The stack is named odoo_c_<customer>, e.g. odoo_c_lapha_de.
 #
@@ -27,7 +27,7 @@
 # Do not change SPRW_ODOO_DB_IMAGE to another PostgreSQL major version on an
 # existing installation (the data directory belongs to one major version).
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='odoo'
 SPRW__APP_PREFIX='ODOO'
 
@@ -40,7 +40,7 @@ SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTP
 SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme or dns01
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; <generator> default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='Odoo'
 SPRW__HOMER_ICON='fas fa-file-invoice'

@@ -6,17 +6,17 @@
 # compose/.env files.
 #
 # Homer is a single dashboard per customer (not per domain):
-#   app.sh homer add <customer>
-#   app.sh homer add lapha_de --var APPDOMAIN=homer.lapha.de
+#   <generator> homer add <customer>
+#   <generator> homer add lapha_de --var APPDOMAIN=homer.lapha.de
 #
 # The stack is named homer_c_<customer>, e.g. homer_c_lapha_de.
 # Other apps can opt into a dashboard link with SPRW__HOMER_LINK (default true).
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='homer'
 SPRW__APP_PREFIX='HOMER'
 
-# Global (customer-specific values are !!PLACEHOLDER!!, filled by app.sh)
+# Global (customer-specific values are !!PLACEHOLDER!!, filled by the generator)
 SPRW__APPDOMAIN='!!APPDOMAIN!!'
 SPRW__VOLUME_MODE='!!VOLUME_MODE!!'
 SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'
@@ -36,7 +36,7 @@ SPRW_HOMER_TITLE='!!HOMER_TITLE!!'
 SPRW_HOMER_SUBTITLE='Meine Apps'
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 HOMER_IMAGE="$SPRW_HOMER_IMAGE"
 HOMER_MEM_LIMIT="$SPRW_HOMER_MEM_LIMIT"
 HOMER_UID="$SPRW_HOMER_UID"

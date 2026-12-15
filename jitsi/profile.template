@@ -7,12 +7,12 @@
 #
 # Two roles, same app name:
 #   Host (shared JVB, once per server):
-#     app.sh jitsi add _host_
-#     app.sh jitsi add _host_ --var JVB_ADVERTISE_IPS=203.0.113.10
+#     <generator> jitsi add _host_
+#     <generator> jitsi add _host_ --var JVB_ADVERTISE_IPS=203.0.113.10
 #     Stack name: jitsi
 #   Customer (own web + Prosody + Jicofo, 0-1 per customer):
-#     app.sh jitsi add <customer> --var APPDOMAIN=meet.example.com
-#     app.sh jitsi add <customer> --var APPDOMAIN=meet.example.com --var JITSI_WHITEBOARD=true
+#     <generator> jitsi add <customer> --var APPDOMAIN=meet.example.com
+#     <generator> jitsi add <customer> --var APPDOMAIN=meet.example.com --var JITSI_WHITEBOARD=true
 #     Stack name: jitsi_c_<customer>
 #     Do not pass the meeting host as a positional domain (that would create
 #     a multi-instance stack jitsi_d_<domain>).
@@ -20,12 +20,12 @@
 # The first customer install installs the host app automatically (see
 # SPRW__REQUIRES_HOST_APPS below).
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='jitsi'
 SPRW__APP_PREFIX='JITSI'
 
 # Host-level apps that must exist before a non-host instance is installed.
-# app.sh installs each missing entry under customer "_host_" first.
+# <generator> installs each missing entry under customer "_host_" first.
 # Ignored when this instance itself is being installed for "_host_".
 SPRW__REQUIRES_HOST_APPS='jitsi'
 
@@ -69,7 +69,7 @@ SPRW_JITSI_ENABLE_PREJOIN_PAGE='!!ENABLE_PREJOIN_PAGE!!'
 SPRW_JITSI_RESOLUTION='!!RESOLUTION!!'
 SPRW_JITSI_BRANDING_DATA_URL='!!BRANDING_DATA_URL!!'
 
-# Secrets — generated once by app.sh, stored in this config and in DATA_DIR/secrets only
+# Secrets — generated once by the generator, stored in this config and in DATA_DIR/secrets only
 SPRW_JITSI_JICOFO_AUTH_PASSWORD="!!NEW_PASSWORD!!"
 SPRW_JITSI_JVB_AUTH_PASSWORD="!!NEW_PASSWORD!!"
 SPRW_JITSI_JIBRI_XMPP_PASSWORD="!!NEW_PASSWORD!!"
@@ -154,7 +154,7 @@ if [ -z "$SPRW_JITSI_RESOLUTION" ] || [[ "$SPRW_JITSI_RESOLUTION" == *'!!'* ]]; 
 fi
 
 # ------------------------------------------------------------------------------------------------
-# Bridge for app.sh: placeholders are resolved by their bare name.
+# Bridge for the generator: placeholders are resolved by their bare name.
 # JITSI_WHITEBOARD / JITSI_RECORDING are the names used in Jinja2 if-blocks
 # (Docusaurus option buttons).
 IMAGE_REPO=$SPRW_JITSI_IMAGE_REPO
