@@ -27,10 +27,10 @@ Official WordPress image (Apache + PHP) with MariaDB LTS, one stack per domain
 ## Moving an existing site
 1. On the old server: `mysqldump --single-transaction --default-character-set=utf8mb4 <db> | gzip > site.sql.gz`
    (no `--databases`), and `tar -czf wp-content.tar.gz -C <docroot> wp-content`.
-2. `app.sh wordpress add <customer> <domain> --var LETSENCRYPT_METHOD=http01 [--var ALIAS_DOMAINS=...]`
+2. `<generator> wordpress add <customer> <domain> --var LETSENCRYPT_METHOD=http01 [--var ALIAS_DOMAINS=...]`
    (same table prefix as the old site).
 3. Copy both files to the new host and run
-   `bash /opt/docker/_apps_/generated/<stack>/import.sh site.sql.gz wp-content.tar.gz [old-url]`.
+   `bash <generated-stack-dir>/import.sh site.sql.gz wp-content.tar.gz [old-url]`.
    Give `old-url` only if the address changes (then WP-CLI search-replace runs).
 4. Test before switching DNS, e.g. `curl -k --resolve <domain>:443:<new-ip> https://<domain>/`
    (Traefik uses its default certificate until DNS points to the new host and HTTP-01 succeeds).

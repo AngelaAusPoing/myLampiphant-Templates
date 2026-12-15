@@ -1,6 +1,6 @@
 #!/bin/bash
 # install.sh for the host app "traefik" - generated from _templates_/traefik/install.sh.template
-# (by core-bootstrap/bootstrap.sh on the first install, later also by app.sh).
+# (by core-bootstrap/bootstrap.sh on the first install, later also by the generator).
 #
 # Prepares the host BEFORE the stack starts:
 #   - directories, shared proxy network

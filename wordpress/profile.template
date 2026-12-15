@@ -6,14 +6,14 @@
 # compose/.env files.
 #
 # Install (several stacks per customer, one per domain):
-#   app.sh wordpress add <customer> <domain>
-#   app.sh wordpress add example_com www.example.com --var LETSENCRYPT_METHOD=http01 \
+#   <generator> wordpress add <customer> <domain>
+#   <generator> wordpress add example_com www.example.com --var LETSENCRYPT_METHOD=http01 \
 #     --var ALIAS_DOMAINS=example.com,example.net
 #
 # The stack is named wordpress_d_<domain_normalized>, e.g. wordpress_d_www_example_com.
 # Moving an existing site: see import.sh (generated next to compose.yaml).
 
-# The following variables are read by app.sh
+# The following variables are read by the generator
 SPRW__APP_NAME='wordpress'
 SPRW__APP_PREFIX='WP'
 
@@ -27,7 +27,7 @@ SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme (resolver letsencrypt
                                                     # or http01 (letsencrypt-http: HTTP-01 per host, for foreign domains)
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true = public, false = only from IPALLOW_RANGES (VPN/LAN)
 
-# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+# Homer dashboard tile (optional; generator default is HOMER_LINK=true)
 SPRW__HOMER_LINK='!!HOMER_LINK!!'
 SPRW__HOMER_NAME='WordPress'
 SPRW__HOMER_ICON='fab fa-wordpress'
