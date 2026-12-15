@@ -1,16 +1,25 @@
 #!/bin/bash
-# WordPress komplett löschen für !!CUSTOMER!!
-
+# Delete WordPress stack !!STACKNAME!! (customer !!CUSTOMER!!) including ALL data.
 set -euo pipefail
 
+STACK="!!STACKNAME!!"
 CUSTOMER="!!CUSTOMER!!"
 APPDOMAIN="!!APPDOMAIN!!"
 DATA_DIR="!!DATA_DIR!!"
-CONFIG_DIR="!!CONFIG_DIR!!"
+DYN_DIR="!!TRAEFIK_DYNAMIC_DIR!!"
 
-echo "⚠️  Lösche WordPress für ${CUSTOMER} (${APPDOMAIN}) inklusive ALLER Daten..."
+for v in STACK CUSTOMER DATA_DIR; do
+    val="${!v}"
+    if [ -z "$val" ] || [[ "$val" == *'!!'* ]] || [ "$val" = "/" ]; then
+        echo "ERROR: ${v} is not set - nothing deleted." >&2
+        exit 1
+    fi
+done
 
-rm -rf "$CONFIG_DIR"
+echo "Deleting WordPress ${STACK} for ${CUSTOMER} (${APPDOMAIN}) including ALL data..."
 rm -rf "$DATA_DIR"
-
-echo "✅ WordPress komplett gelöscht"
+rm -f "/opt/docker-data/${CUSTOMER}/_config_/${STACK}.env"
+if [[ "$DYN_DIR" != *'!!'* ]]; then
+    rm -f "${DYN_DIR}/app-${STACK}-aliases.yml"
+fi
+echo "WordPress ${STACK} deleted."

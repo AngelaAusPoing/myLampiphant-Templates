@@ -1,43 +1,132 @@
 #!/bin/bash
-# Default variables for wordpress
+# Default variables for the app "wordpress" (official WordPress image + MariaDB)
+#
+# This file is generated ONCE into /opt/docker-data/<customer>/_config_/<app_dir>.env
+# and then kept (persistent config). Change values there, not in the generated
+# compose/.env files.
+#
+# Install (several stacks per customer, one per domain):
+#   app.sh wordpress add <customer> <domain>
+#   app.sh wordpress add example_com www.example.com --var LETSENCRYPT_METHOD=http01 \
+#     --var ALIAS_DOMAINS=example.com,example.net
+#
+# The stack is named wordpress_d_<domain_normalized>, e.g. wordpress_d_www_example_com.
+# Moving an existing site: see import.sh (generated next to compose.yaml).
+
+# The following variables are read by app.sh
+SPRW__APP_NAME='wordpress'
+SPRW__APP_PREFIX='WP'
 
 # Global environment variables that are used in the app's templates
-APPDOMAIN='!!APPDOMAIN!!'                     # Change to your app's domain name (e.g. app.example.com)
-
-# Global environment variables that are specific to the app and are used in the app's templates
-TABLE_PREFIX='!!TABLE_PREFIX!!'               # Change to your preferred table prefix (e.g. wp_)
+SPRW__APPDOMAIN='!!APPDOMAIN!!'                     # primary host name (e.g. www.example.com)
 
 # Global Jinja2 variables that are used in the app's templates
-VOLUME_MODE='!!VOLUME_MODE!!'                 # Change to your preferred volume mode (e.g. bind, named_bind, or volume)
-HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # Change to true or false depending on whether you want HTTP to HTTPS redirection
-LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # Change to acme or certbot depending on your preferred Let's Encrypt method
-EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # Change to true or false depending on whether you want external access to the app
+SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                 # bind, named_bind, or managed
+SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false; HTTP->HTTPS is done globally by Traefik (web entrypoint), no extra router
+SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme (resolver letsencrypt), dns01 (letsencrypt-dns, wildcard of the server domain)
+                                                    # or http01 (letsencrypt-http: HTTP-01 per host, for foreign domains)
+SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true = public, false = only from IPALLOW_RANGES (VPN/LAN)
 
-# Global Jinja2 variables that are specific to the app and are used in the app's templates
-WP_SECURITY_KEYS='!!WP_SECURITY_KEYS!!'       # Boolean value to indicate whether to generate WordPress security keys (true or false)
+# Homer dashboard tile (optional; app.sh default is HOMER_LINK=true)
+SPRW__HOMER_LINK='!!HOMER_LINK!!'
+SPRW__HOMER_NAME='WordPress'
+SPRW__HOMER_ICON='fab fa-wordpress'
+SPRW__HOMER_GROUP='Apps'
+
+# App-specific variables (SPRW_WP_*)
+SPRW_WP_IMAGE='!!WP_IMAGE!!'                        # pinned WordPress image (Apache + PHP), e.g. wordpress:7.2.0-php8.3-apache
+SPRW_WP_CLI_IMAGE='!!WP_CLI_IMAGE!!'                # WP-CLI image for import.sh (same PHP line), e.g. wordpress:cli-3.0.1-php8.3
+SPRW_WP_DB_IMAGE='!!DB_IMAGE!!'                     # pinned MariaDB LTS image
+SPRW_WP_TIMEZONE='!!TIMEZONE!!'
+SPRW_WP_DB_NAME='!!DB_NAME!!'
+SPRW_WP_DB_USER='!!DB_USER!!'
+SPRW_WP_DB_ROOT_PASSWORD="!!NEW_PASSWORD!!"
+SPRW_WP_DB_PASSWORD="!!NEW_PASSWORD!!"
+SPRW_WP_TABLE_PREFIX='!!TABLE_PREFIX!!'             # must match the tables of an imported dump (e.g. wp_)
+SPRW_WP_DEBUG='!!WP_DEBUG!!'                        # true or false
+SPRW_WP_CONFIG_EXTRA='!!WP_CONFIG_EXTRA!!'          # extra wp-config.php PHP code, e.g. define('WP_POST_REVISIONS', 10); ("none" = nothing)
+SPRW_WP_PHP_MEMORY_LIMIT='!!PHP_MEMORY_LIMIT!!'     # PHP memory_limit
+SPRW_WP_PHP_UPLOAD_MAX='!!PHP_UPLOAD_MAX!!'         # PHP upload_max_filesize and post_max_size
+SPRW_WP_ALIAS_DOMAINS='!!ALIAS_DOMAINS!!'           # comma-separated extra host names, permanently redirected to https://APPDOMAIN ("none" = no aliases)
+SPRW_WP_IPALLOW_RANGES='!!IPALLOW_RANGES!!'         # EXTERNAL_ACCESS=false: allowed source ranges (comma separated)
+SPRW_WP_TRAEFIK_DYNAMIC_DIR='!!TRAEFIK_DYNAMIC_DIR!!'  # Traefik file-provider directory (alias redirect routers are written there by pre-deploy.sh)
+
+# Security keys: true = keys/salts are generated once and kept in this file; false = WordPress generates them itself
+SPRW_WP_SECURITY_KEYS='!!WP_SECURITY_KEYS!!'
+SPRW_WP_AUTH_KEY="!!NEW_KEY!!"
+SPRW_WP_SECURE_AUTH_KEY="!!NEW_KEY!!"
+SPRW_WP_LOGGED_IN_KEY="!!NEW_KEY!!"
+SPRW_WP_NONCE_KEY="!!NEW_KEY!!"
+SPRW_WP_AUTH_SALT="!!NEW_KEY!!"
+SPRW_WP_SECURE_AUTH_SALT="!!NEW_KEY!!"
+SPRW_WP_LOGGED_IN_SALT="!!NEW_KEY!!"
+SPRW_WP_NONCE_SALT="!!NEW_KEY!!"
 
 # ------------------------------------------------------------------------------------------------
 # Do not manually edit the lines below, replace the !!PLACEHOLDERS!! above instead.
-if [ -z "$APPDOMAIN" ] || [ "$APPDOMAIN" = '!!APPDOMAIN!!' ]; then
-	APPDOMAIN=wordpress.${DOMAIN:-example.com}
+if [ -z "$SPRW__APPDOMAIN" ] || [ "$SPRW__APPDOMAIN" = '!!APPDOMAIN!!' ]; then
+	SPRW__APPDOMAIN=wordpress.${SPRW__DOMAIN:-example.com}
 fi
 
-if [ -z "$VOLUME_MODE" ] || [ "$VOLUME_MODE" = '!!VOLUME_MODE!!' ]; then
-	VOLUME_MODE=bind
+if [ -z "$SPRW__VOLUME_MODE" ] || [ "$SPRW__VOLUME_MODE" = '!!VOLUME_MODE!!' ]; then
+	SPRW__VOLUME_MODE=bind
 fi
-if [ -z "$HTTP_REDIRECT" ] || [ "$HTTP_REDIRECT" = '!!HTTP_REDIRECT!!' ]; then
-	HTTP_REDIRECT=true
+if [ -z "$SPRW__HTTP_REDIRECT" ] || [ "$SPRW__HTTP_REDIRECT" = '!!HTTP_REDIRECT!!' ]; then
+	SPRW__HTTP_REDIRECT=true
 fi
-if [ -z "$LETSENCRYPT_METHOD" ] || [ "$LETSENCRYPT_METHOD" = '!!LETSENCRYPT_METHOD!!' ]; then
-	LETSENCRYPT_METHOD=acme
+if [ -z "$SPRW__LETSENCRYPT_METHOD" ] || [ "$SPRW__LETSENCRYPT_METHOD" = '!!LETSENCRYPT_METHOD!!' ]; then
+	SPRW__LETSENCRYPT_METHOD=acme
 fi
-if [ -z "$EXTERNAL_ACCESS" ] || [ "$EXTERNAL_ACCESS" = '!!EXTERNAL_ACCESS!!' ]; then
-	EXTERNAL_ACCESS=true
+if [ -z "$SPRW__EXTERNAL_ACCESS" ] || [ "$SPRW__EXTERNAL_ACCESS" = '!!EXTERNAL_ACCESS!!' ]; then
+	SPRW__EXTERNAL_ACCESS=true
 fi
 
-if [ -z "$TABLE_PREFIX" ] || [ "$TABLE_PREFIX" = '!!TABLE_PREFIX!!' ]; then
-	TABLE_PREFIX=wp_
+if [ -z "$SPRW__HOMER_LINK" ] || [ "$SPRW__HOMER_LINK" = '!!HOMER_LINK!!' ]; then
+	SPRW__HOMER_LINK=true
 fi
-if [ -z "$WP_SECURITY_KEYS" ] || [ "$WP_SECURITY_KEYS" = '!!WP_SECURITY_KEYS!!' ]; then
-	WP_SECURITY_KEYS=false
+
+if [ -z "$SPRW_WP_IMAGE" ] || [ "$SPRW_WP_IMAGE" = '!!WP_IMAGE!!' ]; then
+	SPRW_WP_IMAGE=wordpress:7.2.0-php8.3-apache
+fi
+if [ -z "$SPRW_WP_CLI_IMAGE" ] || [ "$SPRW_WP_CLI_IMAGE" = '!!WP_CLI_IMAGE!!' ]; then
+	SPRW_WP_CLI_IMAGE=wordpress:cli-3.0.1-php8.3
+fi
+if [ -z "$SPRW_WP_DB_IMAGE" ] || [ "$SPRW_WP_DB_IMAGE" = '!!DB_IMAGE!!' ]; then
+	SPRW_WP_DB_IMAGE=mariadb:11.4.14
+fi
+if [ -z "$SPRW_WP_TIMEZONE" ] || [ "$SPRW_WP_TIMEZONE" = '!!TIMEZONE!!' ]; then
+	SPRW_WP_TIMEZONE=Europe/Berlin
+fi
+if [ -z "$SPRW_WP_DB_NAME" ] || [ "$SPRW_WP_DB_NAME" = '!!DB_NAME!!' ]; then
+	SPRW_WP_DB_NAME=wordpress
+fi
+if [ -z "$SPRW_WP_DB_USER" ] || [ "$SPRW_WP_DB_USER" = '!!DB_USER!!' ]; then
+	SPRW_WP_DB_USER=wpuser
+fi
+if [ -z "$SPRW_WP_TABLE_PREFIX" ] || [ "$SPRW_WP_TABLE_PREFIX" = '!!TABLE_PREFIX!!' ]; then
+	SPRW_WP_TABLE_PREFIX=wp_
+fi
+if [ -z "$SPRW_WP_DEBUG" ] || [ "$SPRW_WP_DEBUG" = '!!WP_DEBUG!!' ]; then
+	SPRW_WP_DEBUG=false
+fi
+if [ -z "$SPRW_WP_CONFIG_EXTRA" ] || [ "$SPRW_WP_CONFIG_EXTRA" = '!!WP_CONFIG_EXTRA!!' ]; then
+	SPRW_WP_CONFIG_EXTRA=none
+fi
+if [ -z "$SPRW_WP_PHP_MEMORY_LIMIT" ] || [ "$SPRW_WP_PHP_MEMORY_LIMIT" = '!!PHP_MEMORY_LIMIT!!' ]; then
+	SPRW_WP_PHP_MEMORY_LIMIT=256M
+fi
+if [ -z "$SPRW_WP_PHP_UPLOAD_MAX" ] || [ "$SPRW_WP_PHP_UPLOAD_MAX" = '!!PHP_UPLOAD_MAX!!' ]; then
+	SPRW_WP_PHP_UPLOAD_MAX=64M
+fi
+if [ -z "$SPRW_WP_ALIAS_DOMAINS" ] || [ "$SPRW_WP_ALIAS_DOMAINS" = '!!ALIAS_DOMAINS!!' ]; then
+	SPRW_WP_ALIAS_DOMAINS=none
+fi
+if [ -z "$SPRW_WP_IPALLOW_RANGES" ] || [ "$SPRW_WP_IPALLOW_RANGES" = '!!IPALLOW_RANGES!!' ]; then
+	SPRW_WP_IPALLOW_RANGES=10.19.14.0/24,10.19.15.0/24,10.19.32.0/24
+fi
+if [ -z "$SPRW_WP_TRAEFIK_DYNAMIC_DIR" ] || [ "$SPRW_WP_TRAEFIK_DYNAMIC_DIR" = '!!TRAEFIK_DYNAMIC_DIR!!' ]; then
+	SPRW_WP_TRAEFIK_DYNAMIC_DIR=/opt/docker/_host_/traefik/dynamic
+fi
+if [ -z "$SPRW_WP_SECURITY_KEYS" ] || [ "$SPRW_WP_SECURITY_KEYS" = '!!WP_SECURITY_KEYS!!' ]; then
+	SPRW_WP_SECURITY_KEYS=true
 fi

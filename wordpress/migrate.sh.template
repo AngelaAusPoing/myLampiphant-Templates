@@ -1,17 +1,6 @@
 #!/bin/bash
-# WordPress Migration für !!CUSTOMERNAME!!
-
+# WordPress migration for !!CUSTOMER!! (!!APPDOMAIN!!)
+# The import of an existing site (database dump + wp-content) is done by import.sh,
+# generated next to this file. See its header for the exact usage.
 set -euo pipefail
-
-CUSTOMER="!!CUSTOMER!!"
-APPDOMAIN="!!APPDOMAIN!!"
-CONFIG_DIR="!!CONFIG_DIR!!"
-
-echo "WordPress Migration für ${CUSTOMER} (${APPDOMAIN})..."
-
-# Wenn Adminer aktiviert ist, wird hier nichts weiter benötigt
-# Der Kunde kann über adminer.!!DOMAIN!! auf die DB zugreifen
-
-echo "✅ Migration vorbereitet"
-echo "🔧 Zugriff auf Datenbank über Adminer: https://adminer.${DOMAIN}"
-echo "   Server: db, Benutzer: wpuser, Passwort: siehe .env"
+echo "Use import.sh in this directory: bash import.sh <dump.sql[.gz]> <wp-content.tar.gz> [old-url]"
