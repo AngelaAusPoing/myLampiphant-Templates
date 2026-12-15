@@ -14,8 +14,21 @@ mkdir -p "$SPRW__COMPOSE_DIR"
 mkdir -p "$SPRW__DATA_DIR/data"
 mkdir -p "$SPRW__DATA_DIR/mysql"
 
-# shellcheck source=/opt/docker/_scripts_/ensure-networks.sh
-source /opt/docker/_scripts_/ensure-networks.sh
+# Load the public network helper _lib/ensure-networks.sh from the template tree.
+# Looked up: next to this script, in the template root beside this script or one
+# level above it, in TEMPLATES_DIR (if set), then in /opt/docker/_templates_.
+_net_lib=""
+_net_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+for _net_cand in "${_net_here}/_lib/ensure-networks.sh"                  "${_net_here}/../_lib/ensure-networks.sh"                  "${_net_here}/../../_lib/ensure-networks.sh"                  "${TEMPLATES_DIR:-/nonexistent}/_lib/ensure-networks.sh"                  "/opt/docker/_templates_/_lib/ensure-networks.sh"; do
+    if [ -f "$_net_cand" ]; then _net_lib="$_net_cand"; break; fi
+done
+if [ -z "$_net_lib" ]; then
+    echo "ERROR: _lib/ensure-networks.sh not found. Put the templates (including _lib/) in /opt/docker/_templates_ or set TEMPLATES_DIR to the template root." >&2
+    exit 1
+fi
+# shellcheck source=../_lib/ensure-networks.sh
+source "$_net_lib"
+unset _net_lib _net_here _net_cand
 ensure_mylampiphant_networks "$SPRW__CUSTOMER"
 
 # Gitea runs as git (USER_UID/GID 1000); official MariaDB as mysql (uid 999).
