@@ -39,6 +39,11 @@ services:
     restart: unless-stopped
     depends_on:
       - mongo
+    {%- if LOCAL_BIND_PORT != "off" %}
+    # Only on the host itself: reach Core through an SSH tunnel (ssh -L <port>:127.0.0.1:<port>).
+    ports:
+      - "127.0.0.1:!!LOCAL_BIND_PORT!!:9120"
+    {%- endif %}
     env_file:
       - !!SECRETS_DIR!!/komodo/core.env
     environment:

@@ -41,6 +41,7 @@ SPRW_KOMODO_INTERNAL_NETWORK='!!INTERNAL_NETWORK!!'          # internal network 
 SPRW_KOMODO_SECRETS_DIR='!!SECRETS_DIR!!'                    # host-only secret storage (0700)
 SPRW_KOMODO_PROJECT_DIR='!!PROJECT_DIR!!'                    # mounted into Periphery (build contexts of app stacks)
 SPRW_KOMODO_PROJECT_DATA_DIR='!!PROJECT_DATA_DIR!!'          # mounted into Periphery (data of app stacks)
+SPRW_KOMODO_LOCAL_BIND_PORT='!!LOCAL_BIND_PORT!!'            # publish Core on 127.0.0.1:<port> for SSH tunnel access (off = no host port)
 
 # ------------------------------------------------------------------------------------------------
 # Do not manually edit the lines below, change the values above instead (defaults for empty values).
@@ -101,6 +102,9 @@ fi
 if [ -z "$SPRW_KOMODO_PROJECT_DATA_DIR" ] || [[ "$SPRW_KOMODO_PROJECT_DATA_DIR" == *'!!'* ]]; then
 	SPRW_KOMODO_PROJECT_DATA_DIR=/opt/docker-data
 fi
+if [ -z "$SPRW_KOMODO_LOCAL_BIND_PORT" ] || [[ "$SPRW_KOMODO_LOCAL_BIND_PORT" == *'!!'* ]]; then
+	SPRW_KOMODO_LOCAL_BIND_PORT=9120
+fi
 
 # ------------------------------------------------------------------------------------------------
 # Bridge for app.sh: placeholders are resolved by their bare name.
@@ -123,3 +127,4 @@ INTERNAL_NETWORK=$SPRW_KOMODO_INTERNAL_NETWORK
 SECRETS_DIR=$SPRW_KOMODO_SECRETS_DIR
 PROJECT_DIR=$SPRW_KOMODO_PROJECT_DIR
 PROJECT_DATA_DIR=$SPRW_KOMODO_PROJECT_DATA_DIR
+LOCAL_BIND_PORT=$SPRW_KOMODO_LOCAL_BIND_PORT

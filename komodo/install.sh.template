@@ -16,6 +16,7 @@ data_dir="!!DATA_DIR!!"
 appdomain="!!APPDOMAIN!!"
 db_user="!!DB_USER!!"
 connection="!!CONNECTION!!"
+local_bind_port="!!LOCAL_BIND_PORT!!"
 proxy_network="!!PROXY_NETWORK!!"
 internal_network="!!INTERNAL_NETWORK!!"
 secrets_dir="!!SECRETS_DIR!!"
@@ -40,6 +41,13 @@ case "$connection" in
     keys) ;;
     passkey) echo "ERROR: CONNECTION=passkey is no longer supported (removed in Komodo 2.4). Use CONNECTION=keys." >&2; missing=1 ;;
     *) echo "ERROR: CONNECTION must be keys." >&2; missing=1 ;;
+esac
+case "$local_bind_port" in
+    off) ;;
+    ''|*[!0-9]*) echo "ERROR: LOCAL_BIND_PORT must be a port number or off." >&2; missing=1 ;;
+    *) if [ "$local_bind_port" -lt 1 ] || [ "$local_bind_port" -gt 65535 ]; then
+           echo "ERROR: LOCAL_BIND_PORT must be between 1 and 65535 (or off)." >&2; missing=1
+       fi ;;
 esac
 [ "$missing" -eq 0 ] || exit 1
 
