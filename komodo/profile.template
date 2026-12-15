@@ -11,6 +11,9 @@
 # No passwords or keys in this file: install.sh generates them into
 # <SECRETS_DIR>/komodo.env (0600) and derives per-container env files
 # in <SECRETS_DIR>/komodo/ (0600). They are never sent to Komodo.
+# Komodo >= 2.4: Core and Periphery authenticate with key pairs (<data_dir>/keys), the
+# database is encrypted with <data_dir>/encryption/encryption.key (Core only).
+# BOTH directories must be persistent and are part of the backup (see backup.yaml).
 
 # The following variables are read by app.sh / bootstrap.sh
 SPRW__APP_NAME='komodo'
@@ -20,13 +23,13 @@ SPRW__APP_PREFIX='KOMODO'
 SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'                 # true = UI reachable from everywhere, false = IPALLOW_RANGES only
 
 # App-specific variables (SPRW_KOMODO_*)
-SPRW_KOMODO_VERSION='!!KOMODO_VERSION!!'                     # pinned Komodo image tag (core + periphery), e.g. 2.3.4
+SPRW_KOMODO_VERSION='!!KOMODO_VERSION!!'                     # pinned Komodo image tag (core + periphery), e.g. 2.4.0
 SPRW_KOMODO_MONGO_IMAGE='!!MONGO_IMAGE!!'                    # pinned MongoDB image; never downgrade an existing database
 SPRW_KOMODO_TITLE='!!TITLE!!'                                # browser tab title
 SPRW_KOMODO_ADMIN_USER='!!ADMIN_USER!!'                      # first admin (password generated, change it after the first login)
 SPRW_KOMODO_DB_USER='!!DB_USER!!'                            # MongoDB root user (must match an existing database)
 SPRW_KOMODO_SERVER_NAME='!!SERVER_NAME!!'                    # name of the first server in Komodo
-SPRW_KOMODO_CONNECTION='!!CONNECTION!!'                      # passkey (Core -> Periphery, v1 compatible) | keys (Periphery -> Core, v2 key pairs)
+SPRW_KOMODO_CONNECTION='!!CONNECTION!!'                      # keys (Periphery -> Core, key pairs). passkey was removed in Komodo 2.4 and is rejected
 SPRW_KOMODO_DISABLE_SIGNUP='!!DISABLE_SIGNUP!!'              # true = no self registration on the login page
 SPRW_KOMODO_JWT_TTL='!!JWT_TTL!!'                            # 1-hr | 12-hr | 1-day | 3-day | 1-wk | 2-wk
 SPRW_KOMODO_MONITORING_INTERVAL='!!MONITORING_INTERVAL!!'    # e.g. 15-sec
@@ -45,7 +48,7 @@ if [ -z "$SPRW__EXTERNAL_ACCESS" ] || [[ "$SPRW__EXTERNAL_ACCESS" == *'!!'* ]]; 
 	SPRW__EXTERNAL_ACCESS=true
 fi
 if [ -z "$SPRW_KOMODO_VERSION" ] || [[ "$SPRW_KOMODO_VERSION" == *'!!'* ]]; then
-	SPRW_KOMODO_VERSION=2.3.4
+	SPRW_KOMODO_VERSION=2.4.0
 fi
 if [ -z "$SPRW_KOMODO_MONGO_IMAGE" ] || [[ "$SPRW_KOMODO_MONGO_IMAGE" == *'!!'* ]]; then
 	SPRW_KOMODO_MONGO_IMAGE=mongo:8.2
@@ -63,7 +66,7 @@ if [ -z "$SPRW_KOMODO_SERVER_NAME" ] || [[ "$SPRW_KOMODO_SERVER_NAME" == *'!!'* 
 	SPRW_KOMODO_SERVER_NAME=Local
 fi
 if [ -z "$SPRW_KOMODO_CONNECTION" ] || [[ "$SPRW_KOMODO_CONNECTION" == *'!!'* ]]; then
-	SPRW_KOMODO_CONNECTION=passkey
+	SPRW_KOMODO_CONNECTION=keys
 fi
 if [ -z "$SPRW_KOMODO_DISABLE_SIGNUP" ] || [[ "$SPRW_KOMODO_DISABLE_SIGNUP" == *'!!'* ]]; then
 	SPRW_KOMODO_DISABLE_SIGNUP=true
@@ -78,7 +81,7 @@ if [ -z "$SPRW_KOMODO_RESOURCE_POLL_INTERVAL" ] || [[ "$SPRW_KOMODO_RESOURCE_POL
 	SPRW_KOMODO_RESOURCE_POLL_INTERVAL=1-hr
 fi
 if [ -z "$SPRW_KOMODO_IPALLOW_RANGES" ] || [[ "$SPRW_KOMODO_IPALLOW_RANGES" == *'!!'* ]]; then
-	SPRW_KOMODO_IPALLOW_RANGES=10.50.0.0/16,10.8.0.0/24
+	SPRW_KOMODO_IPALLOW_RANGES=10.50.0.0/16,10.51.0.0/16,172.31.251.0/24
 fi
 if [ -z "$SPRW_KOMODO_TIMEZONE" ] || [[ "$SPRW_KOMODO_TIMEZONE" == *'!!'* ]]; then
 	SPRW_KOMODO_TIMEZONE=Europe/Berlin

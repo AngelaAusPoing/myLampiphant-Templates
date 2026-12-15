@@ -37,8 +37,9 @@ for v in stackname compose_dir data_dir appdomain db_user connection proxy_netwo
     fi
 done
 case "$connection" in
-    passkey|keys) ;;
-    *) echo "ERROR: CONNECTION must be passkey or keys." >&2; missing=1 ;;
+    keys) ;;
+    passkey) echo "ERROR: CONNECTION=passkey is no longer supported (removed in Komodo 2.4). Use CONNECTION=keys." >&2; missing=1 ;;
+    *) echo "ERROR: CONNECTION must be keys." >&2; missing=1 ;;
 esac
 [ "$missing" -eq 0 ] || exit 1
 
@@ -46,8 +47,8 @@ esac
 # 2. Directories and networks
 # ---------------------------------------------------------------------------
 mkdir -p "$compose_dir" "$secrets_dir" "$derived_dir"
-mkdir -p "$data_dir"/{mongodb,mongodb-config,keys,backups,syncs,periphery}
-chmod 700 "$secrets_dir" "$derived_dir" "$data_dir/keys"
+mkdir -p "$data_dir"/{mongodb,mongodb-config,keys,encryption,backups,syncs,periphery}
+chmod 700 "$secrets_dir" "$derived_dir" "$data_dir/keys" "$data_dir/encryption"
 
 if ! docker network inspect "$internal_network" >/dev/null 2>&1; then
     # Internal bridge: Core, Periphery and MongoDB talk to each other, no route to the internet.
@@ -71,7 +72,7 @@ new_secret() {
 touch "$master"
 chmod 600 "$master"
 for pair in KOMODO_DB_PASSWORD:32 KOMODO_INIT_ADMIN_PASSWORD:24 KOMODO_JWT_SECRET:48 \
-            KOMODO_WEBHOOK_SECRET:48 KOMODO_PASSKEY:48; do
+            KOMODO_WEBHOOK_SECRET:48; do
     name="${pair%%:*}"
     len="${pair##*:}"
     if [ -z "$(read_secret "$name")" ]; then
@@ -108,16 +109,10 @@ ENV
     echo "KOMODO_INIT_ADMIN_PASSWORD=$(read_secret KOMODO_INIT_ADMIN_PASSWORD)"
     echo "KOMODO_JWT_SECRET=$(read_secret KOMODO_JWT_SECRET)"
     echo "KOMODO_WEBHOOK_SECRET=$(read_secret KOMODO_WEBHOOK_SECRET)"
-    if [ "$connection" = "passkey" ]; then
-        echo "KOMODO_PASSKEY=$(read_secret KOMODO_PASSKEY)"
-    fi
 } | write_env "$derived_dir/core.env"
 
 {
     echo "# periphery secrets"
-    if [ "$connection" = "passkey" ]; then
-        echo "PERIPHERY_PASSKEYS=$(read_secret KOMODO_PASSKEY)"
-    fi
 } | write_env "$derived_dir/periphery.env"
 
 echo "✅ Host preparation done for ${stackname}"

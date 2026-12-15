@@ -9,10 +9,14 @@
 # Secrets are NOT in this file or in .env: env_file entries point to
 # !!SECRETS_DIR!!/komodo/*.env (0600), created by install.sh.
 #
+# Komodo >= 2.4 (passkey authentication between Core and Periphery was removed):
+#   Periphery connects to Core (ws://core:9120) with key pairs in !!DATA_DIR!!/keys
+#   (core.key/.pub, periphery.key/.pub; the first connection pins the public keys).
+#   The database encryption key lives in !!DATA_DIR!!/encryption (mounted into Core only).
+#   Both directories must be persistent and backed up: without encryption.key the
+#   secrets in the database cannot be read any more.
+#
 # Options (Docusaurus buttons / Jinja2):
-#   CONNECTION:      passkey | keys
-#     passkey = Core connects to Periphery (https://periphery:8120) with a shared passkey (v1 compatible)
-#     keys    = Periphery connects to Core (ws://core:9120) with key pairs in !!DATA_DIR!!/keys
 #   EXTERNAL_ACCESS: true | false   (false = UI only from IPALLOW_RANGES, e.g. VPN)
 services:
   mongo:
@@ -46,16 +50,14 @@ services:
       KOMODO_INIT_ADMIN_USERNAME: "!!ADMIN_USER!!"
       KOMODO_DISABLE_USER_REGISTRATION: "!!DISABLE_SIGNUP!!"
       KOMODO_FIRST_SERVER_NAME: "!!SERVER_NAME!!"
-      {%- if CONNECTION == "passkey" %}
-      KOMODO_FIRST_SERVER_ADDRESS: https://periphery:8120
-      {%- elif CONNECTION == "keys" %}
-      KOMODO_PERIPHERY_PUBLIC_KEY: file:/config/keys/periphery.pub
-      {%- endif %}
+      KOMODO_PERIPHERY_PUBLIC_KEYS: file:/config/keys/periphery.pub
+      KOMODO_ENCRYPTION_KEY_FILE: /config/encryption/encryption.key
       KOMODO_JWT_TTL: "!!JWT_TTL!!"
       KOMODO_MONITORING_INTERVAL: "!!MONITORING_INTERVAL!!"
       KOMODO_RESOURCE_POLL_INTERVAL: "!!RESOURCE_POLL_INTERVAL!!"
     volumes:
       - !!DATA_DIR!!/keys:/config/keys
+      - !!DATA_DIR!!/encryption:/config/encryption
       - !!DATA_DIR!!/backups:/backups
       - !!DATA_DIR!!/syncs:/syncs
     networks:
@@ -87,11 +89,9 @@ services:
       TZ: "!!TIMEZONE!!"
       PERIPHERY_ROOT_DIRECTORY: /etc/komodo
       PERIPHERY_INCLUDE_DISK_MOUNTS: /etc/hostname
-      {%- if CONNECTION == "keys" %}
       PERIPHERY_CORE_ADDRESS: ws://core:9120
       PERIPHERY_CONNECT_AS: "!!SERVER_NAME!!"
       PERIPHERY_CORE_PUBLIC_KEYS: file:/config/keys/core.pub
-      {%- endif %}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /proc:/proc
