@@ -1,6 +1,6 @@
 # App "traefik" - compose template (host app, stack "traefik")
-# Reverse proxy for all apps: HTTP -> HTTPS redirect, Let's Encrypt (HTTP-01),
-# Docker provider (only containers with traefik.enable=true) and file provider
+# Reverse proxy for all apps: HTTP -> HTTPS redirect, Let's Encrypt (ACME_CHALLENGE:
+# dns-01 = default, wildcard certificate possible; http-01 = per host), Docker provider (only containers with traefik.enable=true) and file provider
 # (!!COMPOSE_DIR!!/dynamic, middlewares for the dashboard).
 #
 # Core app: started by core-bootstrap/bootstrap.sh with "docker compose" before
@@ -12,6 +12,9 @@
 #     public-auth = dashboard at https://!!APPDOMAIN!! with basic auth, rate limit, security headers
 #     vpn-only    = the same, plus an IP allow list (IPALLOW_RANGES, e.g. the VPN subnet)
 #     off         = no dashboard router (api.dashboard=false in traefik.yml)
+#   ACME_CHALLENGE: dns-01 | http-01     ACME_DNS_PROVIDER: lego provider, default netcupv1
+#     netcupv1: the API key is read from a file in the secrets directory (traefik/netcupv1-api-key),
+#     other providers: their variables go into traefik/dns.env in the secrets directory (0600)
 services:
   traefik:
     image: !!TRAEFIK_IMAGE!!
@@ -22,11 +25,21 @@ services:
       - "443:443"
     environment:
       - TZ=!!TIMEZONE!!
+      {%- if ACME_CHALLENGE == "dns-01" and ACME_DNS_PROVIDER == "netcupv1" %}
+      - NETCUPV1_API_KEY_FILE=/run/secrets/traefik/netcupv1-api-key
+      {%- endif %}
+    {%- if ACME_CHALLENGE == "dns-01" and ACME_DNS_PROVIDER != "netcupv1" %}
+    env_file:
+      - !!SECRETS_DIR!!/traefik/dns.env
+    {%- endif %}
     volumes:
       - !!COMPOSE_DIR!!/traefik.yml:/traefik.yml:ro
       - !!COMPOSE_DIR!!/dynamic:/etc/traefik/dynamic:ro
       - !!DATA_DIR!!:/letsencrypt
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      {%- if ACME_CHALLENGE == "dns-01" %}
+      - !!SECRETS_DIR!!/traefik:/run/secrets/traefik:ro
+      {%- endif %}
     networks:
       - proxy-shared
     labels:

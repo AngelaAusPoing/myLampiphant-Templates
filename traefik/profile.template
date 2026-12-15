@@ -16,8 +16,13 @@ SPRW__APP_NAME='traefik'
 SPRW__APP_PREFIX='TRAEFIK'
 
 # App-specific variables (SPRW_TRAEFIK_*)
-SPRW_TRAEFIK_IMAGE='!!TRAEFIK_IMAGE!!'                       # pinned image, e.g. traefik:v3.6.25
+SPRW_TRAEFIK_IMAGE='!!TRAEFIK_IMAGE!!'                       # pinned image, e.g. traefik:v3.8.2 (netcupv1 needs lego 5.6+, i.e. Traefik 3.7.22+ / 3.8)
 SPRW_TRAEFIK_ACME_EMAIL='!!ACME_EMAIL!!'                     # Let's Encrypt account e-mail (required)
+SPRW_TRAEFIK_DOMAIN='!!DOMAIN!!'                             # base domain (wildcard certificate *.DOMAIN and DOMAIN)
+SPRW_TRAEFIK_ACME_CHALLENGE='!!ACME_CHALLENGE!!'             # dns-01 | http-01
+SPRW_TRAEFIK_ACME_DNS_PROVIDER='!!ACME_DNS_PROVIDER!!'       # lego DNS provider for dns-01 (netcupv1 = netcup API key from a file)
+SPRW_TRAEFIK_ACME_WILDCARD='!!ACME_WILDCARD!!'               # true | false: one wildcard certificate (dns-01 only)
+SPRW_TRAEFIK_ACME_CA='!!ACME_CA!!'                           # production | staging (Let's Encrypt test CA, own storage file)
 SPRW_TRAEFIK_DASHBOARD_ACCESS='!!DASHBOARD_ACCESS!!'         # public-auth | vpn-only | off
 SPRW_TRAEFIK_DASHBOARD_USER='!!DASHBOARD_USER!!'             # basic-auth user for the dashboard
 SPRW_TRAEFIK_IPALLOW_RANGES='!!IPALLOW_RANGES!!'             # vpn-only: allowed source ranges (comma separated)
@@ -29,7 +34,22 @@ SPRW_TRAEFIK_SECRETS_DIR='!!SECRETS_DIR!!'                   # host-only secret 
 # ------------------------------------------------------------------------------------------------
 # Do not manually edit the lines below, change the values above instead (defaults for empty values).
 if [ -z "$SPRW_TRAEFIK_IMAGE" ] || [[ "$SPRW_TRAEFIK_IMAGE" == *'!!'* ]]; then
-	SPRW_TRAEFIK_IMAGE=traefik:v3.6.25
+	SPRW_TRAEFIK_IMAGE=traefik:v3.8.2
+fi
+if [ -z "$SPRW_TRAEFIK_DOMAIN" ] || [[ "$SPRW_TRAEFIK_DOMAIN" == *'!!'* ]]; then
+	SPRW_TRAEFIK_DOMAIN=example.com
+fi
+if [ -z "$SPRW_TRAEFIK_ACME_CHALLENGE" ] || [[ "$SPRW_TRAEFIK_ACME_CHALLENGE" == *'!!'* ]]; then
+	SPRW_TRAEFIK_ACME_CHALLENGE=dns-01
+fi
+if [ -z "$SPRW_TRAEFIK_ACME_DNS_PROVIDER" ] || [[ "$SPRW_TRAEFIK_ACME_DNS_PROVIDER" == *'!!'* ]]; then
+	SPRW_TRAEFIK_ACME_DNS_PROVIDER=netcupv1
+fi
+if [ -z "$SPRW_TRAEFIK_ACME_WILDCARD" ] || [[ "$SPRW_TRAEFIK_ACME_WILDCARD" == *'!!'* ]]; then
+	SPRW_TRAEFIK_ACME_WILDCARD=true
+fi
+if [ -z "$SPRW_TRAEFIK_ACME_CA" ] || [[ "$SPRW_TRAEFIK_ACME_CA" == *'!!'* ]]; then
+	SPRW_TRAEFIK_ACME_CA=production
 fi
 if [ -z "$SPRW_TRAEFIK_DASHBOARD_ACCESS" ] || [[ "$SPRW_TRAEFIK_DASHBOARD_ACCESS" == *'!!'* ]]; then
 	SPRW_TRAEFIK_DASHBOARD_ACCESS=public-auth
@@ -57,6 +77,11 @@ fi
 # Bridge for app.sh: placeholders are resolved by their bare name.
 TRAEFIK_IMAGE=$SPRW_TRAEFIK_IMAGE
 ACME_EMAIL=$SPRW_TRAEFIK_ACME_EMAIL
+DOMAIN=$SPRW_TRAEFIK_DOMAIN
+ACME_CHALLENGE=$SPRW_TRAEFIK_ACME_CHALLENGE
+ACME_DNS_PROVIDER=$SPRW_TRAEFIK_ACME_DNS_PROVIDER
+ACME_WILDCARD=$SPRW_TRAEFIK_ACME_WILDCARD
+ACME_CA=$SPRW_TRAEFIK_ACME_CA
 DASHBOARD_ACCESS=$SPRW_TRAEFIK_DASHBOARD_ACCESS
 DASHBOARD_USER=$SPRW_TRAEFIK_DASHBOARD_USER
 IPALLOW_RANGES=$SPRW_TRAEFIK_IPALLOW_RANGES

@@ -16,6 +16,11 @@ compose_dir="!!COMPOSE_DIR!!"
 data_dir="!!DATA_DIR!!"
 appdomain="!!APPDOMAIN!!"
 acme_email="!!ACME_EMAIL!!"
+domain="!!DOMAIN!!"
+acme_challenge="!!ACME_CHALLENGE!!"
+acme_dns_provider="!!ACME_DNS_PROVIDER!!"
+acme_wildcard="!!ACME_WILDCARD!!"
+acme_ca="!!ACME_CA!!"
 dashboard_access="!!DASHBOARD_ACCESS!!"
 dashboard_user="!!DASHBOARD_USER!!"
 ipallow_ranges="!!IPALLOW_RANGES!!"
@@ -31,7 +36,8 @@ echo "Preparing ${stackname} (dashboard: ${dashboard_access}, https://${appdomai
 # 1. Refuse to continue with unresolved placeholders
 # ---------------------------------------------------------------------------
 missing=0
-for v in stackname compose_dir data_dir appdomain acme_email dashboard_access dashboard_user \
+for v in stackname compose_dir data_dir appdomain acme_email domain acme_challenge acme_dns_provider \
+         acme_wildcard acme_ca dashboard_access dashboard_user \
          ipallow_ranges log_level proxy_network secrets_dir; do
     val="${!v}"
     if [ -z "$val" ] || [[ "$val" == *'!!'* ]]; then
@@ -43,6 +49,9 @@ case "$dashboard_access" in
     public-auth|vpn-only|off) ;;
     *) echo "ERROR: DASHBOARD_ACCESS must be public-auth, vpn-only or off." >&2; missing=1 ;;
 esac
+case "$acme_challenge" in dns-01|http-01) ;; *) echo "ERROR: ACME_CHALLENGE must be dns-01 or http-01." >&2; missing=1 ;; esac
+case "$acme_wildcard" in true|false) ;; *) echo "ERROR: ACME_WILDCARD must be true or false." >&2; missing=1 ;; esac
+case "$acme_ca" in production|staging) ;; *) echo "ERROR: ACME_CA must be production or staging." >&2; missing=1 ;; esac
 if [[ "$acme_email" != *@*.* ]]; then
     echo "ERROR: ACME_EMAIL must be a valid e-mail address for Let's Encrypt." >&2
     missing=1
@@ -71,10 +80,35 @@ install_file() {
 mkdir -p "$compose_dir/dynamic" "$data_dir" "$secrets_dir"
 chmod 755 "$compose_dir" "$compose_dir/dynamic"
 chmod 700 "$data_dir" "$secrets_dir"
-if [ ! -f "$data_dir/acme.json" ]; then
-    : > "$data_dir/acme.json"
+# The Let's Encrypt test CA (staging) uses its own storage file, so production
+# certificates are never mixed with test certificates.
+{%- if ACME_CA == "staging" %}
+acme_storage="acme-staging.json"
+{%- else %}
+acme_storage="acme.json"
+{%- endif %}
+if [ ! -f "$data_dir/$acme_storage" ]; then
+    : > "$data_dir/$acme_storage"
 fi
-chmod 600 "$data_dir/acme.json"
+chmod 600 "$data_dir/$acme_storage"
+
+# DNS-01: the DNS provider credentials are read from files in <secrets>/traefik (never from .env).
+if [ "$acme_challenge" = "dns-01" ]; then
+    mkdir -p "$secrets_dir/traefik"
+    chmod 700 "$secrets_dir/traefik"
+    if [ "$acme_dns_provider" = "netcupv1" ]; then
+        dns_file="$secrets_dir/traefik/netcupv1-api-key"
+        dns_hint="the netcup API key (one line)"
+    else
+        dns_file="$secrets_dir/traefik/dns.env"
+        dns_hint="the variables of the lego provider ${acme_dns_provider} as NAME=value lines"
+    fi
+    if [ ! -s "$dns_file" ]; then
+        echo "ERROR: ${dns_file} is missing or empty. Create it (mode 0600) with ${dns_hint}." >&2
+        exit 1
+    fi
+    chmod 600 "$dns_file"
+fi
 
 if ! docker network inspect "$proxy_network" >/dev/null 2>&1; then
     # Single host with Docker Compose: a normal bridge network is enough.
@@ -104,14 +138,45 @@ entryPoints:
           scheme: https
   websecure:
     address: ":443"
+{%- if ACME_CHALLENGE == "dns-01" and ACME_WILDCARD == "true" %}
+    http:
+      tls:
+        certResolver: letsencrypt-dns
+        domains:
+          - main: "${domain}"
+            sans:
+              - "*.${domain}"
+{%- endif %}
 
 certificatesResolvers:
   letsencrypt:
     acme:
       email: ${acme_email}
-      storage: /letsencrypt/acme.json
+      storage: /letsencrypt/${acme_storage}
+{%- if ACME_CA == "staging" %}
+      caServer: https://acme-staging-v02.api.letsencrypt.org/directory
+{%- endif %}
+{%- if ACME_CHALLENGE == "dns-01" %}
+      dnsChallenge:
+        provider: ${acme_dns_provider}
+{%- else %}
       httpChallenge:
         entryPoint: web
+{%- endif %}
+  letsencrypt-dns:
+    acme:
+      email: ${acme_email}
+      storage: /letsencrypt/${acme_storage}
+{%- if ACME_CA == "staging" %}
+      caServer: https://acme-staging-v02.api.letsencrypt.org/directory
+{%- endif %}
+{%- if ACME_CHALLENGE == "dns-01" %}
+      dnsChallenge:
+        provider: ${acme_dns_provider}
+{%- else %}
+      httpChallenge:
+        entryPoint: web
+{%- endif %}
 
 providers:
   docker:
@@ -213,7 +278,7 @@ else
 fi
 
 echo "✅ Host preparation done for ${stackname}"
-echo "📁 Config: ${compose_dir}  Certificates: ${data_dir}/acme.json"
+echo "📁 Config: ${compose_dir}  Certificates: ${data_dir}/${acme_storage} (${acme_challenge}, CA: ${acme_ca})"
 if [ "$dashboard_access" != "off" ]; then
     echo "🔒 Dashboard: https://${appdomain} (user and password: cat ${secret_file})"
 fi
