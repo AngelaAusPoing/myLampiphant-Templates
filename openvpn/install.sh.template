@@ -6,7 +6,8 @@
 # Idempotent: existing vpn.env and PKI data are never overwritten.
 # Secrets (PKI, client certs) are never printed. This script does not
 # change Traefik's static config, host port 443, or sslh. ufw is only
-# opened for the UDP listen port when transport is udp1194.
+# opened for the UDP listen port when transport is udp1194; with nftables or
+# firewalld only a hint with the exact rule is printed.
 set -euo pipefail
 
 SPRW__CUSTOMER="!!CUSTOMER!!"
@@ -527,7 +528,35 @@ fi
 
 # ---------------------------------------------------------------------------
 # 9. Host firewall: UDP listen port only. Never open or change ufw for 443.
+#    ufw active: open the port. nftables / firewalld: print the rule, change nothing.
 # ---------------------------------------------------------------------------
+# Host firewall detection (hint only, never writes into firewall files).
+# Prints the exact rule when nftables or firewalld is active. Apply nftables
+# changes with "nft -c -f /etc/nftables.conf && systemctl reload nftables"
+# (never restart or stop nftables: that flushes the Docker and fail2ban rules).
+firewall_hint_udp() {
+    local port="$1" label="$2" nft_svc=0 fwd_svc=0
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl is-active --quiet nftables 2>/dev/null && nft_svc=1
+        systemctl is-active --quiet firewalld 2>/dev/null && fwd_svc=1
+    fi
+    if [ "$nft_svc" -eq 1 ] && command -v nft >/dev/null 2>&1; then
+        if nft list ruleset 2>/dev/null | grep -E 'udp' | grep -qE "(proto-dst|dport)[^}]*[^0-9]${port}([^0-9]|$)"; then
+            echo "nftables: a rule for UDP ${port} already exists."
+        else
+            echo "HINT: nftables is active, nothing was changed. If your rules block published Docker ports"
+            echo "      (e.g. 'ct status dnat drop' in the forward chain) or the input chain has policy drop,"
+            echo "      add this rule BEFORE the drop rule in /etc/nftables.conf (chain forward):"
+            echo "        ct status dnat ct original protocol udp ct original proto-dst ${port} accept comment \"${label}\""
+            echo "      (host network or no Docker DNAT: 'udp dport ${port} accept' in the input chain)"
+            echo "      Apply: nft -c -f /etc/nftables.conf && systemctl reload nftables"
+            echo "      Never restart or stop nftables (flushes Docker and fail2ban rules)."
+        fi
+    elif [ "$fwd_svc" -eq 1 ]; then
+        echo "HINT: firewalld is active, nothing was changed. If UDP ${port} is blocked, run:"
+        echo "        firewall-cmd --permanent --add-port=${port}/udp && firewall-cmd --reload"
+    fi
+}
 if [ "$SPRW_OVPN_TRANSPORT" = "udp1194" ]; then
     if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -qi 'Status: active'; then
         if ! ufw status | grep -qE "^${SPRW_OVPN_PORT}/udp[[:space:]]+ALLOW"; then
@@ -536,6 +565,8 @@ if [ "$SPRW_OVPN_TRANSPORT" = "udp1194" ]; then
         else
             echo "ufw already allows ${SPRW_OVPN_PORT}/udp."
         fi
+    else
+        firewall_hint_udp "${SPRW_OVPN_PORT}" "OpenVPN ${SPRW__STACKNAME}"
     fi
 fi
 

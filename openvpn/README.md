@@ -60,7 +60,8 @@ Option enum for Docusaurus buttons: `OVPN_TRANSPORT` = `udp1194` | `tcp443_tls`.
 ## Transport: UDP 1194 vs TCP 443 (TLS)
 
 - **`udp1194`**: publishes `!!OVPN_PORT!!/udp` on the host. `install.sh` opens
-  that UDP port in ufw if ufw is active (same idea as WireGuard). Suitable
+  that UDP port in ufw if ufw is active; with nftables or firewalld it prints the rule
+  to add (see "Firewall: ufw, nftables, firewalld" below; same idea as WireGuard). Suitable
   when the client's network allows UDP 1194. The container is only on
   `c_<customer>-net`.
 
@@ -90,6 +91,34 @@ Option enum for Docusaurus buttons: `OVPN_TRANSPORT` = `udp1194` | `tcp443_tls`.
   DNS for `OVPN_HOSTNAME` must point at the host so HTTP-01 (port 80) can
   issue the certificate. The current Traefik static config has the
   `letsencrypt` HTTP-01 resolver, not `letsencrypt-dns`.
+
+## Firewall: ufw, nftables, firewalld
+
+`install.sh` only **detects** the host firewall; it never writes into firewall files.
+
+- **ufw** active (UDP transport): `ufw allow <port>/udp` is added (as before).
+- **nftables** active (`nftables.service`; the default of our customer guide on Debian 12/13):
+  nothing is changed, the script prints the exact rule. Docker publishes `<port>/udp`
+  with DNAT, so the packet passes the **forward** chain, not input. If your rules block
+  published Docker ports (e.g. `ct status dnat drop`), add this line BEFORE the drop rule in
+  `/etc/nftables.conf` (chain `forward`):
+
+  ```
+  ct status dnat ct original protocol udp ct original proto-dst <port> accept comment "OpenVPN"
+  ```
+
+  Then check and apply:
+
+  ```
+  nft -c -f /etc/nftables.conf && systemctl reload nftables
+  ```
+
+  Always `reload`, never `restart` or `stop`: that flushes the Docker and fail2ban rules.
+  With host networking (not used here) or without Docker DNAT the rule is
+  `udp dport <port> accept` in the input chain.
+- **firewalld** active: the script prints
+  `firewall-cmd --permanent --add-port=<port>/udp && firewall-cmd --reload`.
+- `tcp443_tls`: no firewall change at all (Traefik already owns 443).
 
 ## Client certificates
 
@@ -203,7 +232,7 @@ ovpnadmin.sh export-client synology <dir> --split    # + ca.crt, crt, key, tc.ke
   route `10.51.<n>.0/24 via <container IP>`. With `SPRW_OVPN_HOST_ACCESS_NETWORKS` (Docker
   networks, e.g. `backup_default`) and `SPRW_OVPN_HOST_ACCESS_DST` (tunnel destinations)
   in the persistent config, those networks may reach the destinations (own `DOCKER-USER`
-  and nat chains, host masquerade). ufw is not touched.
+  and nat chains, host masquerade). ufw and nftables are not touched.
 
 ## Host stack with internal DNS (`openvpn`, customer `_host_`)
 
