@@ -1,0 +1,18 @@
+# === Variables (openclaw) ===
+# Generated; values come from the persistent config (SPRW_OPENCLAW_* in profile).
+# This is the stack .env (Komodo: Environment field). It contains the gateway token: never commit it.
+SPRW__CUSTOMER=!!CUSTOMER!!
+SPRW__STACKNAME=!!STACKNAME!!
+SPRW__APPDOMAIN=!!APPDOMAIN!!
+
+# === openclaw ===
+SPRW_OPENCLAW_IMAGE=!!OPENCLAW_IMAGE!!
+SPRW_OPENCLAW_MEM_LIMIT=!!MEM_LIMIT!!
+SPRW_OPENCLAW_TIMEZONE=!!TIMEZONE!!
+SPRW_OPENCLAW_IPALLOW_RANGES=!!IPALLOW_RANGES!!
+SPRW_OPENCLAW_GATEWAY_TOKEN=!!GATEWAY_TOKEN!!
+{%- if SPRW_OPENCLAW_OLLAMA == "true" %}
+
+# === Ollama (host app, network ollama-shared) ===
+SPRW_OPENCLAW_OLLAMA_NETWORK=!!OLLAMA_NETWORK!!
+{%- endif %}

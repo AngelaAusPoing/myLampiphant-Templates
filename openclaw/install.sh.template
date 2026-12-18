@@ -1,0 +1,122 @@
+#!/bin/bash
+# install.sh for the app "openclaw" - generated from _templates_/openclaw/install.sh.template
+# Prepares the host side (data directories owned by 1000:1000, initial openclaw.json, networks)
+# BEFORE the stack is deployed via Komodo. Idempotent: an existing openclaw.json is never
+# overwritten. Secrets are never printed; the gateway token stays in the stack .env.
+set -euo pipefail
+
+SPRW__CUSTOMER="!!CUSTOMER!!"
+SPRW__STACKNAME="!!STACKNAME!!"
+SPRW__APPDOMAIN="!!APPDOMAIN!!"
+SPRW__COMPOSE_DIR="!!COMPOSE_DIR!!"
+SPRW__DATA_DIR="!!DATA_DIR!!"
+SPRW_OPENCLAW_OLLAMA="!!OLLAMA!!"
+SPRW_OPENCLAW_OLLAMA_BASE_URL="!!OLLAMA_BASE_URL!!"
+SPRW_OPENCLAW_OLLAMA_NETWORK="!!OLLAMA_NETWORK!!"
+OPENCLAW_UID=1000
+OPENCLAW_GID=1000
+
+echo "Preparing openclaw ${SPRW__STACKNAME} (${SPRW__APPDOMAIN}) ..."
+
+# ---------------------------------------------------------------------------
+# 1. Refuse to continue with unresolved placeholders
+# ---------------------------------------------------------------------------
+missing=0
+for v in SPRW__CUSTOMER SPRW__STACKNAME SPRW__APPDOMAIN SPRW__COMPOSE_DIR SPRW__DATA_DIR \
+         SPRW_OPENCLAW_OLLAMA SPRW_OPENCLAW_OLLAMA_BASE_URL SPRW_OPENCLAW_OLLAMA_NETWORK; do
+    val="${!v}"
+    if [ -z "$val" ] || [[ "$val" == *'!!'* ]]; then
+        echo "ERROR: $v is not set (placeholder unresolved)." >&2
+        missing=1
+    fi
+done
+case "$SPRW_OPENCLAW_OLLAMA" in true|false) ;; *) echo "ERROR: OLLAMA must be true or false." >&2; missing=1 ;; esac
+[ "$missing" -eq 0 ] || exit 1
+
+# ---------------------------------------------------------------------------
+# 2. Directories (the image runs as user node, uid/gid 1000)
+# ---------------------------------------------------------------------------
+mkdir -p "$SPRW__COMPOSE_DIR"
+mkdir -p "$SPRW__DATA_DIR"/{config,workspace,secrets}
+chown "$OPENCLAW_UID:$OPENCLAW_GID" "$SPRW__DATA_DIR"/config "$SPRW__DATA_DIR"/workspace "$SPRW__DATA_DIR"/secrets
+chmod 700 "$SPRW__DATA_DIR"/config "$SPRW__DATA_DIR"/secrets
+
+# ---------------------------------------------------------------------------
+# 3. Initial gateway config (only if missing). Keys as documented upstream:
+#    gateway.mode, gateway.bind, gateway.publicOrigin, gateway.auth.mode,
+#    models.providers.ollama.{baseUrl, api, apiKey}. The token itself comes from
+#    OPENCLAW_GATEWAY_TOKEN (stack .env) and is not written here.
+# ---------------------------------------------------------------------------
+cfg="$SPRW__DATA_DIR/config/openclaw.json"
+if [ ! -s "$cfg" ]; then
+    tmp="$(mktemp)"
+    if [ "$SPRW_OPENCLAW_OLLAMA" = "true" ]; then
+        cat > "$tmp" <<JSON
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "lan",
+    "publicOrigin": "https://${SPRW__APPDOMAIN}",
+    "auth": { "mode": "token" }
+  },
+  "models": {
+    "providers": {
+      "ollama": {
+        "baseUrl": "${SPRW_OPENCLAW_OLLAMA_BASE_URL}",
+        "api": "ollama",
+        "apiKey": "ollama-local"
+      }
+    }
+  }
+}
+JSON
+    else
+        cat > "$tmp" <<JSON
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "lan",
+    "publicOrigin": "https://${SPRW__APPDOMAIN}",
+    "auth": { "mode": "token" }
+  }
+}
+JSON
+    fi
+    python3 -m json.tool "$tmp" >/dev/null
+    install -m 600 -o "$OPENCLAW_UID" -g "$OPENCLAW_GID" "$tmp" "$cfg"
+    rm -f "$tmp"
+    echo "Written: ${cfg}"
+fi
+
+# ---------------------------------------------------------------------------
+# 4. Networks (declared as external in compose)
+# ---------------------------------------------------------------------------
+# Load the public network helper _lib/ensure-networks.sh from the template tree.
+# Looked up: next to this script, in the template root beside this script or one
+# level above it, in TEMPLATES_DIR (if set), then in /opt/docker/_templates_.
+_net_lib=""
+_net_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+for _net_cand in "${_net_here}/_lib/ensure-networks.sh" \
+                 "${_net_here}/../_lib/ensure-networks.sh" \
+                 "${_net_here}/../../_lib/ensure-networks.sh" \
+                 "${TEMPLATES_DIR:-/nonexistent}/_lib/ensure-networks.sh" \
+                 "/opt/docker/_templates_/_lib/ensure-networks.sh"; do
+    if [ -f "$_net_cand" ]; then _net_lib="$_net_cand"; break; fi
+done
+if [ -z "$_net_lib" ]; then
+    echo "ERROR: _lib/ensure-networks.sh not found. Put the templates (including _lib/) in /opt/docker/_templates_ or set TEMPLATES_DIR to the template root." >&2
+    exit 1
+fi
+# shellcheck source=../_lib/ensure-networks.sh
+source "$_net_lib"
+unset _net_lib _net_here _net_cand
+ensure_shared_networks
+
+if [ "$SPRW_OPENCLAW_OLLAMA" = "true" ] && ! docker network inspect "$SPRW_OPENCLAW_OLLAMA_NETWORK" >/dev/null 2>&1; then
+    echo "ERROR: Docker network ${SPRW_OPENCLAW_OLLAMA_NETWORK} is missing. Install the host app ollama first (or set OLLAMA=false)." >&2
+    exit 1
+fi
+
+echo "✅ Host preparation done for ${SPRW__STACKNAME}"
+echo "🌐 URL: https://${SPRW__APPDOMAIN} (login with the gateway token from the stack environment)"
+echo "📁 Data: ${SPRW__DATA_DIR}/{config,workspace,secrets}"

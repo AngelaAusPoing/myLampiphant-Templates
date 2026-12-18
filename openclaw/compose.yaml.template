@@ -1,0 +1,130 @@
+# App "openclaw" - compose template
+# OpenClaw gateway (AI agent runtime + Control UI). One stack per customer: openclaw_c_<customer>.
+# Image: ghcr.io/openclaw/openclaw (official), pinned in SPRW_OPENCLAW_IMAGE (tags without "v").
+#
+# All configurable values come from the stack .env (generated from docker-env.template).
+# Fixed here are only the container-internal paths and the gateway port 18789, as in the
+# official upstream compose file. The gateway config openclaw.json is written once by install.sh
+# into <data_dir>/config (gateway.mode local, bind lan, token auth, publicOrigin, Ollama provider).
+#
+# Generated from _templates_/openclaw/compose.yaml.template - do not
+# edit, edit the template or the persistent config.
+#
+# Options (Docusaurus buttons / Jinja2):
+#   SPRW_OPENCLAW_OLLAMA:     true | false  (true = attach ollama-shared, provider "ollama" at http://ollama:11434)
+#   SPRW__VOLUME_MODE:        bind | named_bind | managed
+#   SPRW__EXTERNAL_ACCESS:    true | false  (false = only SPRW_OPENCLAW_IPALLOW_RANGES, e.g. VPN/LAN)
+#   SPRW__LETSENCRYPT_METHOD: acme | dns01 | http01
+#   SPRW__HTTP_REDIRECT:      true | false
+services:
+  openclaw:
+    image: ${SPRW_OPENCLAW_IMAGE}
+    container_name: ${SPRW__STACKNAME}
+    init: true
+    restart: unless-stopped
+    mem_limit: ${SPRW_OPENCLAW_MEM_LIMIT}
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    command: ["node", "dist/index.js", "gateway", "--bind", "lan", "--port", "18789"]
+    networks:
+      - proxy-shared
+      {%- if SPRW_OPENCLAW_OLLAMA == "true" %}
+      - ollama-shared
+      {%- endif %}
+    volumes:
+    {%- if SPRW__VOLUME_MODE == "bind" %}
+      - /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/config:/home/node/.openclaw
+      - /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/workspace:/home/node/.openclaw/workspace
+      - /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/secrets:/home/node/.config/openclaw
+    {%- else %}
+      - config:/home/node/.openclaw
+      - workspace:/home/node/.openclaw/workspace
+      - secrets:/home/node/.config/openclaw
+    {%- endif %}
+    environment:
+      - HOME=/home/node
+      - OPENCLAW_HOME=/home/node
+      - TERM=xterm-256color
+      - OPENCLAW_STATE_DIR=/home/node/.openclaw
+      - OPENCLAW_CONFIG_PATH=/home/node/.openclaw/openclaw.json
+      - OPENCLAW_CONFIG_DIR=/home/node/.openclaw
+      - OPENCLAW_WORKSPACE_DIR=/home/node/.openclaw/workspace
+      - OPENCLAW_GATEWAY_PORT=18789
+      - OPENCLAW_GATEWAY_TOKEN=${SPRW_OPENCLAW_GATEWAY_TOKEN}
+      - TZ=${SPRW_OPENCLAW_TIMEZONE}
+    healthcheck:
+      test: ["CMD", "node", "dist/docker-healthcheck.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy-shared"
+      - "traefik.http.routers.${SPRW__STACKNAME}.rule=Host(`${SPRW__APPDOMAIN}`)"
+      - "traefik.http.routers.${SPRW__STACKNAME}.entrypoints=websecure"
+      - "traefik.http.routers.${SPRW__STACKNAME}.tls=true"
+      {%- if SPRW__LETSENCRYPT_METHOD == "acme" %}
+      - "traefik.http.routers.${SPRW__STACKNAME}.tls.certresolver=letsencrypt"
+      {%- elif SPRW__LETSENCRYPT_METHOD == "dns01" %}
+      - "traefik.http.routers.${SPRW__STACKNAME}.tls.certresolver=letsencrypt-dns"
+      {%- elif SPRW__LETSENCRYPT_METHOD == "http01" %}
+      - "traefik.http.routers.${SPRW__STACKNAME}.tls.certresolver=letsencrypt-http"
+      {%- endif %}
+      {%- if SPRW__HTTP_REDIRECT == "true" %}
+      - "traefik.http.routers.${SPRW__STACKNAME}-http.rule=Host(`${SPRW__APPDOMAIN}`)"
+      - "traefik.http.routers.${SPRW__STACKNAME}-http.entrypoints=web"
+      - "traefik.http.routers.${SPRW__STACKNAME}-http.middlewares=${SPRW__STACKNAME}-https"
+      - "traefik.http.middlewares.${SPRW__STACKNAME}-https.redirectscheme.scheme=https"
+      {%- endif %}
+      {%- if SPRW__EXTERNAL_ACCESS == "false" %}
+      - "traefik.http.middlewares.${SPRW__STACKNAME}-ipallow.ipallowlist.sourcerange=${SPRW_OPENCLAW_IPALLOW_RANGES}"
+      - "traefik.http.routers.${SPRW__STACKNAME}.middlewares=${SPRW__STACKNAME}-ipallow"
+      {%- endif %}
+      - "traefik.http.services.${SPRW__STACKNAME}.loadbalancer.server.port=18789"
+
+{%- if SPRW__VOLUME_MODE == "named_bind" %}
+volumes:
+  config:
+    name: ${SPRW__STACKNAME}_config
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/config
+  workspace:
+    name: ${SPRW__STACKNAME}_workspace
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/workspace
+  secrets:
+    name: ${SPRW__STACKNAME}_secrets
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/secrets
+{%- elif SPRW__VOLUME_MODE == "managed" %}
+volumes:
+  config:
+    name: ${SPRW__STACKNAME}_config
+  workspace:
+    name: ${SPRW__STACKNAME}_workspace
+  secrets:
+    name: ${SPRW__STACKNAME}_secrets
+{%- endif %}
+
+networks:
+  proxy-shared:
+    external: true
+    name: proxy-shared
+  {%- if SPRW_OPENCLAW_OLLAMA == "true" %}
+  ollama-shared:
+    external: true
+    name: ${SPRW_OPENCLAW_OLLAMA_NETWORK}
+  {%- endif %}
