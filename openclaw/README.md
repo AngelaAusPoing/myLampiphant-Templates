@@ -27,6 +27,17 @@ One stack per customer: `openclaw_c_<customer>`.
 | `MEM_LIMIT` | e.g. `2g` | `2g` | container memory limit |
 | `GATEWAY_TOKEN` | random | generated | login token for the Control UI |
 
+## First login and device approval
+
+1. Open https://<APPDOMAIN> and enter SPRW_OPENCLAW_GATEWAY_TOKEN.
+2. Approve the browser once on the host:
+   docker exec <STACKNAME> node dist/index.js devices approve <DEVICE_ID>
+   (docker exec <STACKNAME> node dist/index.js devices list shows pending devices and their IDs)
+3. install.sh writes the Traefik IP (network proxy-shared) into gateway.trustedProxies if Traefik is running;
+   otherwise add it later.
+
+Planned: with Core-Plus LDAP/SSO, switch to gateway.auth.mode: "trusted-proxy".
+
 ## Gateway token
 
 Generate it on the server and put it only into the stack environment (never into git):

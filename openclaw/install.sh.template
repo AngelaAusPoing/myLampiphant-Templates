@@ -50,6 +50,14 @@ chmod 700 "$SPRW__DATA_DIR"/config "$SPRW__DATA_DIR"/secrets
 cfg="$SPRW__DATA_DIR/config/openclaw.json"
 if [ ! -s "$cfg" ]; then
     tmp="$(mktemp)"
+    # Trust the Traefik container (network proxy-shared) as reverse proxy (gateway.trustedProxies)
+    TRAEFIK_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "proxy-shared").IPAddress}}' traefik 2>/dev/null || true)"
+    TP_JSON=""
+    if [ -n "$TRAEFIK_IP" ] && [ "$TRAEFIK_IP" != "<no value>" ]; then
+        TP_JSON=", \"trustedProxies\": [\"${TRAEFIK_IP}\"]"
+    else
+        echo "WARNING: Traefik IP in proxy-shared not found. Add gateway.trustedProxies to ${SPRW__DATA_DIR}/config/openclaw.json after Traefik is running." >&2
+    fi
     if [ "$SPRW_OPENCLAW_OLLAMA" = "true" ]; then
         cat > "$tmp" <<JSON
 {
@@ -57,7 +65,7 @@ if [ ! -s "$cfg" ]; then
     "mode": "local",
     "bind": "lan",
     "publicOrigin": "https://${SPRW__APPDOMAIN}",
-    "auth": { "mode": "token" }
+    "auth": { "mode": "token" }${TP_JSON}
   },
   "models": {
     "providers": {
@@ -77,7 +85,7 @@ JSON
     "mode": "local",
     "bind": "lan",
     "publicOrigin": "https://${SPRW__APPDOMAIN}",
-    "auth": { "mode": "token" }
+    "auth": { "mode": "token" }${TP_JSON}
   }
 }
 JSON
