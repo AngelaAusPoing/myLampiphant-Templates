@@ -1,4 +1,4 @@
 # Networks used by this stack: name subnet variable internal
-# ldap-shared is created by install.sh via _lib/ensure-networks.sh (same as the host app ldap).
+# ldap-shared is created and checked by install.sh itself (subnet SPRW_LDAP_PROXY_SUBNET).
 # The egress bridge (<STACKNAME>_egress) is created by compose itself.
 !!NETWORK!! !!SUBNET!! SUBNET internal
