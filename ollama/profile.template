@@ -17,7 +17,7 @@ SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                  # bind, named_bind, or mana
 
 # App-specific variables (SPRW_OLLAMA_*)
 SPRW_OLLAMA_VERSION='!!OLLAMA_VERSION!!'             # pinned tag, e.g. 0.40.24 (GPU=amd adds "-rocm")
-SPRW_OLLAMA_GPU='!!GPU!!'                            # none | amd (ROCm: /dev/kfd, /dev/dri, groups video+render)
+SPRW_OLLAMA_GPU='!!GPU!!'                            # none | amd (ROCm: /dev/kfd, /dev/dri)
 SPRW_OLLAMA_MEM_LIMIT='!!MEM_LIMIT!!'                # container memory limit, e.g. 8g (models need RAM)
 SPRW_OLLAMA_HOST='!!OLLAMA_HOST!!'                    # listen address inside the container
 SPRW_OLLAMA_KEEP_ALIVE='!!KEEP_ALIVE!!'              # how long a model stays loaded, e.g. 5m, 1h, -1

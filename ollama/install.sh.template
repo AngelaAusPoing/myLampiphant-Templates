@@ -44,9 +44,6 @@ if [ "$SPRW_OLLAMA_GPU" = "amd" ]; then
             exit 1
         fi
     done
-    for grp in video render; do
-        getent group "$grp" >/dev/null || echo "WARNING: group $grp does not exist on the host." >&2
-    done
 fi
 
 # ---------------------------------------------------------------------------

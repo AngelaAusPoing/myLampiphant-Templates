@@ -17,7 +17,7 @@ server, stack and container `ollama`, customer `_host_`.
 | Variable | Values | Default | Meaning |
 |---|---|---|---|
 | `OLLAMA_VERSION` | tag | `0.40.24` | pinned image version |
-| `GPU` | `none`, `amd` | `none` | `amd` = ROCm image, `/dev/kfd` + `/dev/dri`, groups `video` and `render` |
+| `GPU` | `none`, `amd` | `none` | `amd` = ROCm image, `/dev/kfd` + `/dev/dri` |
 | `MEM_LIMIT` | e.g. `8g`, `96g` | `8g` | container memory limit; a model needs about its file size in RAM |
 | `KEEP_ALIVE` | e.g. `5m`, `1h`, `-1` | `5m` | how long a model stays loaded |
 | `NETWORK` / `SUBNET` | name / CIDR | `ollama-shared` / `10.19.22.0/24` | internal client network |
