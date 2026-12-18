@@ -55,7 +55,7 @@ if [ -z "$SPRW_LDAP_PROXY_NETWORK" ] || [[ "$SPRW_LDAP_PROXY_NETWORK" == *'!!'* 
 	SPRW_LDAP_PROXY_NETWORK=ldap-shared
 fi
 if [ -z "$SPRW_LDAP_PROXY_SUBNET" ] || [[ "$SPRW_LDAP_PROXY_SUBNET" == *'!!'* ]]; then
-	SPRW_LDAP_PROXY_SUBNET=10.19.129.0/24
+	SPRW_LDAP_PROXY_SUBNET=10.19.23.0/24
 fi
 
 # ------------------------------------------------------------------------------------------------

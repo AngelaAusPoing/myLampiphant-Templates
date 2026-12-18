@@ -79,27 +79,18 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 3. Networks: ldap-shared (internal, from the shared helper)
+# 3. Network ldap-shared (internal, subnet from SPRW_LDAP_PROXY_SUBNET).
+#    Created here, not via ensure_shared_networks: that helper still uses 10.19.129.0/24,
+#    which collides with Docker's dynamic pool (10.19.128.0+) on newer servers.
 # ---------------------------------------------------------------------------
-_net_lib=""
-_net_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
-for _net_cand in "${_net_here}/_lib/ensure-networks.sh" \
-                 "${_net_here}/../_lib/ensure-networks.sh" \
-                 "${_net_here}/../../_lib/ensure-networks.sh" \
-                 "/opt/docker/_templates_/_lib/ensure-networks.sh"; do
-    if [ -f "$_net_cand" ]; then _net_lib="$_net_cand"; break; fi
-done
-if [ -z "$_net_lib" ]; then
-    echo "ERROR: _lib/ensure-networks.sh not found. Put the templates (including _lib/) in /opt/docker/_templates_." >&2
-    exit 1
-fi
-# shellcheck source=../_lib/ensure-networks.sh
-source "$_net_lib"
-unset _net_lib _net_here _net_cand
-ensure_shared_networks
-if ! docker network inspect "$SPRW_LDAP_PROXY_NETWORK" >/dev/null 2>&1; then
-    echo "ERROR: Docker network ${SPRW_LDAP_PROXY_NETWORK} (${SPRW_LDAP_PROXY_SUBNET}) is missing." >&2
-    exit 1
+if docker network inspect "$SPRW_LDAP_PROXY_NETWORK" >/dev/null 2>&1; then
+    cur="$(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}}{{end}}' "$SPRW_LDAP_PROXY_NETWORK")"
+    if [ "$cur" != "$SPRW_LDAP_PROXY_SUBNET" ]; then
+        echo "WARNING: ${SPRW_LDAP_PROXY_NETWORK} exists with subnet ${cur}, expected ${SPRW_LDAP_PROXY_SUBNET}. Left unchanged." >&2
+    fi
+else
+    docker network create --driver bridge --internal --subnet "$SPRW_LDAP_PROXY_SUBNET" "$SPRW_LDAP_PROXY_NETWORK" >/dev/null
+    echo "Created network ${SPRW_LDAP_PROXY_NETWORK} (${SPRW_LDAP_PROXY_SUBNET}, internal)"
 fi
 
 echo "✅ Host preparation done for ${SPRW__STACKNAME}. Apps reach the external LDAP at ldap://ldap:389."
