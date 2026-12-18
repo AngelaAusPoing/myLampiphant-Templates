@@ -1,0 +1,88 @@
+#!/bin/bash
+# install.sh for the host app "ollama" - generated from _templates_/ollama/install.sh.template
+# Prepares the host side (directories, internal network, GPU check) BEFORE the stack is deployed via Komodo.
+# Idempotent. Ollama has no secrets.
+set -euo pipefail
+
+SPRW__CUSTOMER="!!CUSTOMER!!"
+SPRW__STACKNAME="!!STACKNAME!!"
+SPRW__DATA_DIR="!!DATA_DIR!!"
+SPRW__COMPOSE_DIR="!!COMPOSE_DIR!!"
+SPRW_OLLAMA_VERSION="!!OLLAMA_VERSION!!"
+SPRW_OLLAMA_GPU="!!GPU!!"
+SPRW_OLLAMA_MEM_LIMIT="!!MEM_LIMIT!!"
+SPRW_OLLAMA_NETWORK="!!NETWORK!!"
+SPRW_OLLAMA_SUBNET="!!SUBNET!!"
+
+echo "Preparing ollama ${SPRW__STACKNAME} (version ${SPRW_OLLAMA_VERSION}, GPU ${SPRW_OLLAMA_GPU}, memory ${SPRW_OLLAMA_MEM_LIMIT}) ..."
+
+# ---------------------------------------------------------------------------
+# 1. Refuse to continue with unresolved placeholders
+# ---------------------------------------------------------------------------
+missing=0
+for v in SPRW__CUSTOMER SPRW__STACKNAME SPRW__DATA_DIR SPRW__COMPOSE_DIR SPRW_OLLAMA_VERSION \
+         SPRW_OLLAMA_GPU SPRW_OLLAMA_MEM_LIMIT SPRW_OLLAMA_NETWORK SPRW_OLLAMA_SUBNET; do
+    val="${!v}"
+    if [ -z "$val" ] || [[ "$val" == *'!!'* ]]; then
+        echo "ERROR: $v is not set (placeholder unresolved). Set it in the persistent config or pass --var ${v#SPRW_OLLAMA_}=..." >&2
+        missing=1
+    fi
+done
+case "$SPRW_OLLAMA_GPU" in none|amd) ;; *) echo "ERROR: GPU must be none or amd." >&2; missing=1 ;; esac
+if [ "$missing" -ne 0 ]; then
+    echo "Review the persistent config (_host_/_config_/${SPRW__STACKNAME}.env) and run the installation again." >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# 2. GPU check (amd = ROCm needs /dev/kfd and /dev/dri on the host)
+# ---------------------------------------------------------------------------
+if [ "$SPRW_OLLAMA_GPU" = "amd" ]; then
+    for dev in /dev/kfd /dev/dri; do
+        if [ ! -e "$dev" ]; then
+            echo "ERROR: GPU=amd, but $dev is missing on this host (amdgpu driver / firmware not loaded)." >&2
+            exit 1
+        fi
+    done
+    for grp in video render; do
+        getent group "$grp" >/dev/null || echo "WARNING: group $grp does not exist on the host." >&2
+    done
+fi
+
+# ---------------------------------------------------------------------------
+# 3. Internal Docker network for clients (idempotent, declared as external in compose)
+# ---------------------------------------------------------------------------
+# Load the public network helper _lib/ensure-networks.sh from the template tree.
+# Looked up: next to this script, in the template root beside this script or one
+# level above it, in TEMPLATES_DIR (if set), then in /opt/docker/_templates_.
+_net_lib=""
+_net_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+for _net_cand in "${_net_here}/_lib/ensure-networks.sh" \
+                 "${_net_here}/../_lib/ensure-networks.sh" \
+                 "${_net_here}/../../_lib/ensure-networks.sh" \
+                 "${TEMPLATES_DIR:-/nonexistent}/_lib/ensure-networks.sh" \
+                 "/opt/docker/_templates_/_lib/ensure-networks.sh"; do
+    if [ -f "$_net_cand" ]; then _net_lib="$_net_cand"; break; fi
+done
+if [ -z "$_net_lib" ]; then
+    echo "ERROR: _lib/ensure-networks.sh not found. Put the templates (including _lib/) in /opt/docker/_templates_ or set TEMPLATES_DIR to the template root." >&2
+    exit 1
+fi
+# shellcheck source=../_lib/ensure-networks.sh
+source "$_net_lib"
+unset _net_lib _net_here _net_cand
+# internal = true: clients reach Ollama, the network itself has no internet access.
+# Model downloads use the stack's own bridge network (<stack>_egress, created by compose).
+_ensure_bridge_network "$SPRW_OLLAMA_NETWORK" "$SPRW_OLLAMA_SUBNET" true
+
+# ---------------------------------------------------------------------------
+# 4. Directories
+# ---------------------------------------------------------------------------
+mkdir -p "$SPRW__COMPOSE_DIR"
+mkdir -p "$SPRW__DATA_DIR/models"
+chmod 700 "$SPRW__DATA_DIR/models"
+
+echo "✅ Host preparation done for ${SPRW__STACKNAME}"
+echo "📁 Models: ${SPRW__DATA_DIR}/models"
+echo "🔒 No published port. Clients join the network ${SPRW_OLLAMA_NETWORK} and use http://ollama:11434"
+echo "📥 Pull a model after the start: docker exec ${SPRW__STACKNAME} ollama pull <model>"

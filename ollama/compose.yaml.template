@@ -1,0 +1,78 @@
+# App "ollama" - compose template (host-level app)
+# Local LLM runtime (Ollama). Once per host: stack and container "ollama" (customer "_host_").
+# Image: ollama/ollama (official, multi-arch). GPU=amd uses the official "-rocm" variant.
+#
+# No published port and no Traefik route: the Ollama API (port 11434) has no login.
+# Other stacks (e.g. a web UI) reach it only on the internal network !!NETWORK!!
+# under the alias "ollama" (http://ollama:11434). The second network
+# !!STACKNAME!!_egress is a plain bridge used only for model downloads.
+#
+# Generated from _templates_/ollama/compose.yaml.template - do not edit,
+# edit the template or the persistent config.
+#
+# Options (Docusaurus buttons / Jinja2):
+#   GPU:         none | amd   (none = CPU only; amd = ROCm with /dev/kfd and /dev/dri)
+#   VOLUME_MODE: bind | named_bind | managed
+services:
+  ollama:
+    {%- if GPU == "amd" %}
+    image: ollama/ollama:!!OLLAMA_VERSION!!-rocm
+    {%- else %}
+    image: ollama/ollama:!!OLLAMA_VERSION!!
+    {%- endif %}
+    container_name: !!STACKNAME!!
+    hostname: ollama
+    restart: unless-stopped
+    mem_limit: !!MEM_LIMIT!!
+    {%- if GPU == "amd" %}
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+      - render
+    {%- endif %}
+    environment:
+      - TZ=!!TIMEZONE!!
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_KEEP_ALIVE=!!KEEP_ALIVE!!
+    volumes:
+    {%- if VOLUME_MODE == "bind" %}
+      - !!DATA_DIR!!/models:/root/.ollama
+    {%- elif VOLUME_MODE == "named_bind" %}
+      - !!STACKNAME!!_models:/root/.ollama
+    {%- elif VOLUME_MODE == "managed" %}
+      - !!STACKNAME!!_models:/root/.ollama
+    {%- endif %}
+    networks:
+      !!NETWORK!!:
+        aliases:
+          - ollama
+      egress: {}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+{%- if VOLUME_MODE == "named_bind" %}
+volumes:
+  !!STACKNAME!!_models:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: !!DATA_DIR!!/models
+{%- elif VOLUME_MODE == "managed" %}
+volumes:
+  !!STACKNAME!!_models:
+{%- endif %}
+
+networks:
+  !!NETWORK!!:
+    external: true
+    name: !!NETWORK!!
+  egress:
+    name: !!STACKNAME!!_egress
+    driver: bridge

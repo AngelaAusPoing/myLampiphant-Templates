@@ -1,0 +1,12 @@
+# === Variables (ollama) ===
+# This file is sent to Komodo as the stack .env. Ollama has no secrets.
+SPRW__CUSTOMER=!!CUSTOMER!!
+SPRW__STACKNAME=!!STACKNAME!!
+
+# === ollama ===
+OLLAMA_VERSION=!!OLLAMA_VERSION!!
+GPU=!!GPU!!
+MEM_LIMIT=!!MEM_LIMIT!!
+KEEP_ALIVE=!!KEEP_ALIVE!!
+NETWORK=!!NETWORK!!
+TIMEZONE=!!TIMEZONE!!
