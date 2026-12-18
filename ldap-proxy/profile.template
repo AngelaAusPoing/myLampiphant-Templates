@@ -1,0 +1,73 @@
+#!/bin/bash
+# Default variables for the host app "ldap-proxy" (HAProxy TCP proxy to an existing external LDAP)
+#
+# This file is generated ONCE into /opt/docker-data/_host_/_config_/ldap-proxy.env and then kept
+# (persistent config). Change values there, not in the generated compose/.env files.
+# Alternative to the host app "ldap" - never run both on one server (alias "ldap" on ldap-shared).
+
+# The following variables are read by the generator
+SPRW__APP_NAME='ldap-proxy'
+SPRW__APP_PREFIX='LDAP_PROXY'
+
+# App-specific variables (SPRW_LDAP_PROXY_*)
+SPRW_LDAP_PROXY_TLS='!!TLS!!'    # true = LDAPS to the upstream (default) | false = plain LDAP
+SPRW_LDAP_PROXY_TLS_VERIFY='!!TLS_VERIFY!!'    # required (default) | none (self-signed LAN certificate)
+SPRW_LDAP_PROXY_UPSTREAM_HOST='!!UPSTREAM_HOST!!'    # IP or host name of the external LDAP server
+SPRW_LDAP_PROXY_UPSTREAM_PORT='!!UPSTREAM_PORT!!'    # 636 for LDAPS, 389 for plain LDAP
+SPRW_LDAP_PROXY_UPSTREAM_SNI='!!UPSTREAM_SNI!!'    # name in the server certificate (SNI + host check)
+SPRW_LDAP_PROXY_IMAGE='!!LDAP_PROXY_IMAGE!!'    # pinned HAProxy LTS image
+SPRW_LDAP_PROXY_MEM_LIMIT='!!MEM_LIMIT!!'
+SPRW_LDAP_PROXY_TIMEZONE='!!TIMEZONE!!'
+SPRW_LDAP_PROXY_CONFIG_FILE='!!CONFIG_FILE!!'    # written by install.sh
+SPRW_LDAP_PROXY_NETWORK='!!NETWORK!!'    # internal network, alias ldap
+SPRW_LDAP_PROXY_SUBNET='!!SUBNET!!'    # as in _lib/ensure-networks.sh
+
+# ------------------------------------------------------------------------------------------------
+# Do not manually edit the lines below, change the values above instead (defaults for empty values).
+if [ -z "$SPRW_LDAP_PROXY_TLS" ] || [[ "$SPRW_LDAP_PROXY_TLS" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_TLS=true
+fi
+if [ -z "$SPRW_LDAP_PROXY_TLS_VERIFY" ] || [[ "$SPRW_LDAP_PROXY_TLS_VERIFY" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_TLS_VERIFY=required
+fi
+if [ -z "$SPRW_LDAP_PROXY_UPSTREAM_HOST" ] || [[ "$SPRW_LDAP_PROXY_UPSTREAM_HOST" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_UPSTREAM_HOST=ldap.example.com
+fi
+if [ -z "$SPRW_LDAP_PROXY_UPSTREAM_PORT" ] || [[ "$SPRW_LDAP_PROXY_UPSTREAM_PORT" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_UPSTREAM_PORT=636
+fi
+if [ -z "$SPRW_LDAP_PROXY_UPSTREAM_SNI" ] || [[ "$SPRW_LDAP_PROXY_UPSTREAM_SNI" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_UPSTREAM_SNI=ldap.example.com
+fi
+if [ -z "$SPRW_LDAP_PROXY_IMAGE" ] || [[ "$SPRW_LDAP_PROXY_IMAGE" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_IMAGE=haproxy:3.4.9-alpine
+fi
+if [ -z "$SPRW_LDAP_PROXY_MEM_LIMIT" ] || [[ "$SPRW_LDAP_PROXY_MEM_LIMIT" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_MEM_LIMIT=64m
+fi
+if [ -z "$SPRW_LDAP_PROXY_TIMEZONE" ] || [[ "$SPRW_LDAP_PROXY_TIMEZONE" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_TIMEZONE=Europe/Berlin
+fi
+if [ -z "$SPRW_LDAP_PROXY_CONFIG_FILE" ] || [[ "$SPRW_LDAP_PROXY_CONFIG_FILE" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_CONFIG_FILE=/opt/docker-data/_host_/ldap-proxy/haproxy.cfg
+fi
+if [ -z "$SPRW_LDAP_PROXY_NETWORK" ] || [[ "$SPRW_LDAP_PROXY_NETWORK" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_NETWORK=ldap-shared
+fi
+if [ -z "$SPRW_LDAP_PROXY_SUBNET" ] || [[ "$SPRW_LDAP_PROXY_SUBNET" == *'!!'* ]]; then
+	SPRW_LDAP_PROXY_SUBNET=10.19.129.0/24
+fi
+
+# ------------------------------------------------------------------------------------------------
+# Bridge for the generator: placeholders are resolved by their bare name.
+TLS="$SPRW_LDAP_PROXY_TLS"
+TLS_VERIFY="$SPRW_LDAP_PROXY_TLS_VERIFY"
+UPSTREAM_HOST="$SPRW_LDAP_PROXY_UPSTREAM_HOST"
+UPSTREAM_PORT="$SPRW_LDAP_PROXY_UPSTREAM_PORT"
+UPSTREAM_SNI="$SPRW_LDAP_PROXY_UPSTREAM_SNI"
+LDAP_PROXY_IMAGE="$SPRW_LDAP_PROXY_IMAGE"
+MEM_LIMIT="$SPRW_LDAP_PROXY_MEM_LIMIT"
+TIMEZONE="$SPRW_LDAP_PROXY_TIMEZONE"
+CONFIG_FILE="$SPRW_LDAP_PROXY_CONFIG_FILE"
+NETWORK="$SPRW_LDAP_PROXY_NETWORK"
+SUBNET="$SPRW_LDAP_PROXY_SUBNET"

@@ -1,0 +1,54 @@
+# Host app "ldap-proxy" - compose template
+# Slim TCP proxy (HAProxy) for customers that already run their own LDAP server
+# (e.g. Synology Directory Server). It joins the internal network ldap-shared with the alias
+# "ldap", so all SparrowNet apps keep using ldap://ldap:389 unchanged. HAProxy forwards to the
+# external server over LDAPS (default) or plain LDAP via its own egress bridge network.
+#
+# Do NOT run together with the host app "ldap" on the same server (both use the alias "ldap").
+#
+# All configurable values come from the stack .env (generated from docker-env.template).
+# haproxy.cfg is written by install.sh to the data dir and reads upstream host/port/SNI from the
+# environment below ("${LDAP_UPSTREAM_HOST}" etc. are expanded by HAProxy itself).
+#
+# Generated from _templates_/ldap-proxy/compose.yaml.template - do not edit, edit the template
+# or the persistent config.
+services:
+  ldap-proxy:
+    image: ${SPRW_LDAP_PROXY_IMAGE}
+    container_name: ${SPRW__STACKNAME}
+    restart: unless-stopped
+    mem_limit: ${SPRW_LDAP_PROXY_MEM_LIMIT}
+    # The image runs as user haproxy (uid 99): allow binding the privileged port 389
+    # inside the container network namespace only, without extra capabilities.
+    sysctls:
+      - net.ipv4.ip_unprivileged_port_start=389
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=${SPRW_LDAP_PROXY_TIMEZONE}
+      - LDAP_UPSTREAM_HOST=${SPRW_LDAP_PROXY_UPSTREAM_HOST}
+      - LDAP_UPSTREAM_PORT=${SPRW_LDAP_PROXY_UPSTREAM_PORT}
+      - LDAP_UPSTREAM_SNI=${SPRW_LDAP_PROXY_UPSTREAM_SNI}
+    volumes:
+      - ${SPRW_LDAP_PROXY_CONFIG_FILE}:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      ldap-shared:
+        aliases:
+          - ldap
+      egress: {}
+    healthcheck:
+      test: ["CMD", "haproxy", "-c", "-q", "-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  ldap-shared:
+    external: true
+    name: ${SPRW_LDAP_PROXY_NETWORK}
+  egress:
+    name: ${SPRW__STACKNAME}_egress
+    driver: bridge
