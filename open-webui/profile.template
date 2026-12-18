@@ -1,0 +1,137 @@
+#!/bin/bash
+# Default variables for the app "open-webui" (web UI for local LLMs)
+#
+# This file is generated ONCE into /opt/docker-data/<customer>/_config_/<app_dir>.env
+# and then kept (persistent config). Change values there, not in the generated
+# compose/.env files.
+#
+# One stack per customer: open-webui_c_<customer>.
+# Uses the host app "ollama" over the internal network ollama-shared (http://ollama:11434).
+
+# The following variables are read by the generator
+SPRW__APP_NAME='open-webui'
+SPRW__APP_PREFIX='OPENWEBUI'
+
+# Global (customer/domain-specific values are !!PLACEHOLDER!!, filled by the generator)
+SPRW__APPDOMAIN='!!APPDOMAIN!!'                     # e.g. webui.example.com
+SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                 # bind, named_bind, or managed
+SPRW__HTTP_REDIRECT='!!HTTP_REDIRECT!!'             # true or false (HTTP→HTTPS)
+SPRW__LETSENCRYPT_METHOD='!!LETSENCRYPT_METHOD!!'   # acme, dns01 or http01
+SPRW__EXTERNAL_ACCESS='!!EXTERNAL_ACCESS!!'         # true or false
+
+# App-specific variables (SPRW_OPENWEBUI_*)
+SPRW_OPENWEBUI_AUTH='!!AUTH!!'    # local | none | ldap
+SPRW_OPENWEBUI_OLLAMA='!!OLLAMA!!'    # true | false: use the host Ollama (network ollama-shared)
+SPRW_OPENWEBUI_IPALLOW_RANGES='!!IPALLOW_RANGES!!'    # EXTERNAL_ACCESS=false: allowed source ranges (comma separated)
+SPRW_OPENWEBUI_IMAGE='!!OPENWEBUI_IMAGE!!'    # pinned image, never latest/main
+SPRW_OPENWEBUI_MEM_LIMIT='!!MEM_LIMIT!!'    # container memory limit
+SPRW_OPENWEBUI_TIMEZONE='!!TIMEZONE!!'
+SPRW_OPENWEBUI_OLLAMA_BASE_URL='!!OLLAMA_BASE_URL!!'
+SPRW_OPENWEBUI_OLLAMA_NETWORK='!!OLLAMA_NETWORK!!'
+SPRW_OPENWEBUI_LDAP_SERVER_LABEL='!!LDAP_SERVER_LABEL!!'
+SPRW_OPENWEBUI_LDAP_SERVER_HOST='!!LDAP_SERVER_HOST!!'
+SPRW_OPENWEBUI_LDAP_SERVER_PORT='!!LDAP_SERVER_PORT!!'
+SPRW_OPENWEBUI_LDAP_USE_TLS='!!LDAP_USE_TLS!!'
+SPRW_OPENWEBUI_LDAP_APP_DN='!!LDAP_APP_DN!!'    # bind DN (read-only user of the host LDAP)
+SPRW_OPENWEBUI_LDAP_SEARCH_BASE='!!LDAP_SEARCH_BASE!!'
+SPRW_OPENWEBUI_LDAP_SEARCH_FILTERS='!!LDAP_SEARCH_FILTERS!!'
+SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_USERNAME='!!LDAP_ATTRIBUTE_FOR_USERNAME!!'
+SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_MAIL='!!LDAP_ATTRIBUTE_FOR_MAIL!!'
+SPRW_OPENWEBUI_SECRET_KEY="!!NEW_KEY!!"                # session/JWT signing key (secret, generated)
+SPRW_OPENWEBUI_LDAP_APP_PASSWORD="!!LDAP_APP_PASSWORD!!"  # only AUTH=ldap: password of the bind DN (secret)
+
+# ------------------------------------------------------------------------------------------------
+# Do not manually edit the lines below, change the values above instead (defaults for empty values).
+if [ -z "$SPRW__APPDOMAIN" ] || [[ "$SPRW__APPDOMAIN" == *'!!'* ]]; then
+	SPRW__APPDOMAIN=webui.example.com
+fi
+if [ -z "$SPRW__VOLUME_MODE" ] || [[ "$SPRW__VOLUME_MODE" == *'!!'* ]]; then
+	SPRW__VOLUME_MODE=bind
+fi
+if [ -z "$SPRW__HTTP_REDIRECT" ] || [[ "$SPRW__HTTP_REDIRECT" == *'!!'* ]]; then
+	SPRW__HTTP_REDIRECT=true
+fi
+if [ -z "$SPRW__LETSENCRYPT_METHOD" ] || [[ "$SPRW__LETSENCRYPT_METHOD" == *'!!'* ]]; then
+	SPRW__LETSENCRYPT_METHOD=acme
+fi
+if [ -z "$SPRW__EXTERNAL_ACCESS" ] || [[ "$SPRW__EXTERNAL_ACCESS" == *'!!'* ]]; then
+	SPRW__EXTERNAL_ACCESS=true
+fi
+if [ -z "$SPRW_OPENWEBUI_AUTH" ] || [[ "$SPRW_OPENWEBUI_AUTH" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_AUTH=local
+fi
+if [ -z "$SPRW_OPENWEBUI_OLLAMA" ] || [[ "$SPRW_OPENWEBUI_OLLAMA" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_OLLAMA=true
+fi
+if [ -z "$SPRW_OPENWEBUI_IPALLOW_RANGES" ] || [[ "$SPRW_OPENWEBUI_IPALLOW_RANGES" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_IPALLOW_RANGES=10.19.14.0/24,10.19.15.0/24,10.19.32.0/24
+fi
+if [ -z "$SPRW_OPENWEBUI_IMAGE" ] || [[ "$SPRW_OPENWEBUI_IMAGE" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_IMAGE=ghcr.io/open-webui/open-webui:v0.14.3
+fi
+if [ -z "$SPRW_OPENWEBUI_MEM_LIMIT" ] || [[ "$SPRW_OPENWEBUI_MEM_LIMIT" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_MEM_LIMIT=2g
+fi
+if [ -z "$SPRW_OPENWEBUI_TIMEZONE" ] || [[ "$SPRW_OPENWEBUI_TIMEZONE" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_TIMEZONE=Europe/Berlin
+fi
+if [ -z "$SPRW_OPENWEBUI_OLLAMA_BASE_URL" ] || [[ "$SPRW_OPENWEBUI_OLLAMA_BASE_URL" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_OLLAMA_BASE_URL=http://ollama:11434
+fi
+if [ -z "$SPRW_OPENWEBUI_OLLAMA_NETWORK" ] || [[ "$SPRW_OPENWEBUI_OLLAMA_NETWORK" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_OLLAMA_NETWORK=ollama-shared
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_SERVER_LABEL" ] || [[ "$SPRW_OPENWEBUI_LDAP_SERVER_LABEL" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_SERVER_LABEL=LDAP
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_SERVER_HOST" ] || [[ "$SPRW_OPENWEBUI_LDAP_SERVER_HOST" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_SERVER_HOST=ldap
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_SERVER_PORT" ] || [[ "$SPRW_OPENWEBUI_LDAP_SERVER_PORT" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_SERVER_PORT=389
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_USE_TLS" ] || [[ "$SPRW_OPENWEBUI_LDAP_USE_TLS" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_USE_TLS=False
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_APP_DN" ] || [[ "$SPRW_OPENWEBUI_LDAP_APP_DN" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_APP_DN=cn=readonly,ou=system,dc=example,dc=com
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_SEARCH_BASE" ] || [[ "$SPRW_OPENWEBUI_LDAP_SEARCH_BASE" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_SEARCH_BASE=dc=example,dc=com
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_SEARCH_FILTERS" ] || [[ "$SPRW_OPENWEBUI_LDAP_SEARCH_FILTERS" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_SEARCH_FILTERS='(objectClass=inetOrgPerson)'
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_USERNAME" ] || [[ "$SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_USERNAME" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_USERNAME=uid
+fi
+if [ -z "$SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_MAIL" ] || [[ "$SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_MAIL" == *'!!'* ]]; then
+	SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_MAIL=mail
+fi
+
+# ------------------------------------------------------------------------------------------------
+# Bridge for the generator: placeholders are resolved by their bare name.
+APPDOMAIN="$SPRW__APPDOMAIN"
+VOLUME_MODE="$SPRW__VOLUME_MODE"
+HTTP_REDIRECT="$SPRW__HTTP_REDIRECT"
+LETSENCRYPT_METHOD="$SPRW__LETSENCRYPT_METHOD"
+EXTERNAL_ACCESS="$SPRW__EXTERNAL_ACCESS"
+AUTH="$SPRW_OPENWEBUI_AUTH"
+OLLAMA="$SPRW_OPENWEBUI_OLLAMA"
+IPALLOW_RANGES="$SPRW_OPENWEBUI_IPALLOW_RANGES"
+OPENWEBUI_IMAGE="$SPRW_OPENWEBUI_IMAGE"
+MEM_LIMIT="$SPRW_OPENWEBUI_MEM_LIMIT"
+TIMEZONE="$SPRW_OPENWEBUI_TIMEZONE"
+OLLAMA_BASE_URL="$SPRW_OPENWEBUI_OLLAMA_BASE_URL"
+OLLAMA_NETWORK="$SPRW_OPENWEBUI_OLLAMA_NETWORK"
+LDAP_SERVER_LABEL="$SPRW_OPENWEBUI_LDAP_SERVER_LABEL"
+LDAP_SERVER_HOST="$SPRW_OPENWEBUI_LDAP_SERVER_HOST"
+LDAP_SERVER_PORT="$SPRW_OPENWEBUI_LDAP_SERVER_PORT"
+LDAP_USE_TLS="$SPRW_OPENWEBUI_LDAP_USE_TLS"
+LDAP_APP_DN="$SPRW_OPENWEBUI_LDAP_APP_DN"
+LDAP_SEARCH_BASE="$SPRW_OPENWEBUI_LDAP_SEARCH_BASE"
+LDAP_SEARCH_FILTERS="$SPRW_OPENWEBUI_LDAP_SEARCH_FILTERS"
+LDAP_ATTRIBUTE_FOR_USERNAME="$SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_USERNAME"
+LDAP_ATTRIBUTE_FOR_MAIL="$SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_MAIL"
+SECRET_KEY="$SPRW_OPENWEBUI_SECRET_KEY"
+LDAP_APP_PASSWORD="$SPRW_OPENWEBUI_LDAP_APP_PASSWORD"

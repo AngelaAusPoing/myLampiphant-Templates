@@ -1,0 +1,72 @@
+#!/bin/bash
+# install.sh for the app "open-webui" - generated from _templates_/open-webui/install.sh.template
+# Prepares the host side (data directory, networks) BEFORE the stack is deployed via Komodo.
+# Idempotent. Secrets are never printed.
+set -euo pipefail
+
+SPRW__CUSTOMER="!!CUSTOMER!!"
+SPRW__STACKNAME="!!STACKNAME!!"
+SPRW__APPDOMAIN="!!APPDOMAIN!!"
+SPRW__COMPOSE_DIR="!!COMPOSE_DIR!!"
+SPRW__DATA_DIR="!!DATA_DIR!!"
+SPRW_OPENWEBUI_AUTH="!!AUTH!!"
+SPRW_OPENWEBUI_OLLAMA="!!OLLAMA!!"
+SPRW_OPENWEBUI_OLLAMA_NETWORK="!!OLLAMA_NETWORK!!"
+
+echo "Preparing open-webui ${SPRW__STACKNAME} (${SPRW__APPDOMAIN}) ..."
+
+# ---------------------------------------------------------------------------
+# 1. Refuse to continue with unresolved placeholders
+# ---------------------------------------------------------------------------
+missing=0
+for v in SPRW__CUSTOMER SPRW__STACKNAME SPRW__APPDOMAIN SPRW__COMPOSE_DIR SPRW__DATA_DIR \
+         SPRW_OPENWEBUI_AUTH SPRW_OPENWEBUI_OLLAMA SPRW_OPENWEBUI_OLLAMA_NETWORK; do
+    val="${!v}"
+    if [ -z "$val" ] || [[ "$val" == *'!!'* ]]; then
+        echo "ERROR: $v is not set (placeholder unresolved)." >&2
+        missing=1
+    fi
+done
+case "$SPRW_OPENWEBUI_AUTH" in local|none|ldap) ;; *) echo "ERROR: AUTH must be local, none or ldap." >&2; missing=1 ;; esac
+case "$SPRW_OPENWEBUI_OLLAMA" in true|false) ;; *) echo "ERROR: OLLAMA must be true or false." >&2; missing=1 ;; esac
+[ "$missing" -eq 0 ] || exit 1
+
+# ---------------------------------------------------------------------------
+# 2. Directories
+# ---------------------------------------------------------------------------
+mkdir -p "$SPRW__COMPOSE_DIR"
+mkdir -p "$SPRW__DATA_DIR/data"
+chmod 700 "$SPRW__DATA_DIR/data"
+
+# ---------------------------------------------------------------------------
+# 3. Networks (declared as external in compose)
+# ---------------------------------------------------------------------------
+# Load the public network helper _lib/ensure-networks.sh from the template tree.
+# Looked up: next to this script, in the template root beside this script or one
+# level above it, in TEMPLATES_DIR (if set), then in /opt/docker/_templates_.
+_net_lib=""
+_net_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+for _net_cand in "${_net_here}/_lib/ensure-networks.sh" \
+                 "${_net_here}/../_lib/ensure-networks.sh" \
+                 "${_net_here}/../../_lib/ensure-networks.sh" \
+                 "${TEMPLATES_DIR:-/nonexistent}/_lib/ensure-networks.sh" \
+                 "/opt/docker/_templates_/_lib/ensure-networks.sh"; do
+    if [ -f "$_net_cand" ]; then _net_lib="$_net_cand"; break; fi
+done
+if [ -z "$_net_lib" ]; then
+    echo "ERROR: _lib/ensure-networks.sh not found. Put the templates (including _lib/) in /opt/docker/_templates_ or set TEMPLATES_DIR to the template root." >&2
+    exit 1
+fi
+# shellcheck source=../_lib/ensure-networks.sh
+source "$_net_lib"
+unset _net_lib _net_here _net_cand
+ensure_shared_networks
+
+if [ "$SPRW_OPENWEBUI_OLLAMA" = "true" ] && ! docker network inspect "$SPRW_OPENWEBUI_OLLAMA_NETWORK" >/dev/null 2>&1; then
+    echo "ERROR: Docker network ${SPRW_OPENWEBUI_OLLAMA_NETWORK} is missing. Install the host app ollama first (or set OLLAMA=false)." >&2
+    exit 1
+fi
+
+echo "✅ Host preparation done for ${SPRW__STACKNAME}"
+echo "🌐 URL: https://${SPRW__APPDOMAIN}"
+echo "📁 Data: ${SPRW__DATA_DIR}/data"

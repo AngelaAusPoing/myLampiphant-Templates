@@ -1,0 +1,126 @@
+# App "open-webui" - compose template
+# Web UI for local LLMs (Open WebUI). One stack per customer: open-webui_c_<customer>.
+# Image: ghcr.io/open-webui/open-webui (official, multi-arch), pinned in SPRW_OPENWEBUI_IMAGE.
+#
+# All values come from the stack .env (generated from docker-env.template); this file
+# only references them. Data (SQLite, uploads, settings) is in /app/backend/data.
+#
+# Generated from _templates_/open-webui/compose.yaml.template - do not
+# edit, edit the template or the persistent config.
+#
+# Options (Docusaurus buttons / Jinja2):
+#   SPRW_OPENWEBUI_AUTH:      local | none | ldap
+#                             local = Open WebUI accounts (default; the first account becomes admin)
+#                             none  = no login (WEBUI_AUTH=False; only for single-user setups behind the IP allow list)
+#                             ldap  = also attach the host LDAP network (ldap-shared), login against host LDAP
+#   SPRW_OPENWEBUI_OLLAMA:    true | false  (true = attach ollama-shared and use the host Ollama at http://ollama:11434)
+#   SPRW__VOLUME_MODE:        bind | named_bind | managed
+#   SPRW__EXTERNAL_ACCESS:    true | false  (false = only SPRW_OPENWEBUI_IPALLOW_RANGES, e.g. VPN/LAN)
+#   SPRW__LETSENCRYPT_METHOD: acme | dns01 | http01
+#   SPRW__HTTP_REDIRECT:      true | false
+services:
+  open-webui:
+    image: ${SPRW_OPENWEBUI_IMAGE}
+    container_name: ${SPRW__STACKNAME}
+    restart: unless-stopped
+    mem_limit: ${SPRW_OPENWEBUI_MEM_LIMIT}
+    networks:
+      - proxy-shared
+      {%- if SPRW_OPENWEBUI_OLLAMA == "true" %}
+      - ollama-shared
+      {%- endif %}
+      {%- if SPRW_OPENWEBUI_AUTH == "ldap" %}
+      - ldap-shared
+      {%- endif %}
+    volumes:
+    {%- if SPRW__VOLUME_MODE == "bind" %}
+      - /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/data:/app/backend/data
+    {%- elif SPRW__VOLUME_MODE == "named_bind" %}
+      - data:/app/backend/data
+    {%- elif SPRW__VOLUME_MODE == "managed" %}
+      - data:/app/backend/data
+    {%- endif %}
+    environment:
+      - TZ=${SPRW_OPENWEBUI_TIMEZONE}
+      - WEBUI_URL=https://${SPRW__APPDOMAIN}
+      - WEBUI_AUTH=${SPRW_OPENWEBUI_WEBUI_AUTH}
+      - WEBUI_SECRET_KEY=${SPRW_OPENWEBUI_SECRET_KEY}
+      {%- if SPRW_OPENWEBUI_OLLAMA == "true" %}
+      - ENABLE_OLLAMA_API=True
+      - OLLAMA_BASE_URL=${SPRW_OPENWEBUI_OLLAMA_BASE_URL}
+      {%- else %}
+      - ENABLE_OLLAMA_API=False
+      {%- endif %}
+      {%- if SPRW_OPENWEBUI_AUTH == "ldap" %}
+      - ENABLE_LDAP=True
+      - LDAP_SERVER_LABEL=${SPRW_OPENWEBUI_LDAP_SERVER_LABEL}
+      - LDAP_SERVER_HOST=${SPRW_OPENWEBUI_LDAP_SERVER_HOST}
+      - LDAP_SERVER_PORT=${SPRW_OPENWEBUI_LDAP_SERVER_PORT}
+      - LDAP_USE_TLS=${SPRW_OPENWEBUI_LDAP_USE_TLS}
+      - LDAP_APP_DN=${SPRW_OPENWEBUI_LDAP_APP_DN}
+      - LDAP_APP_PASSWORD=${SPRW_OPENWEBUI_LDAP_APP_PASSWORD}
+      - LDAP_SEARCH_BASE=${SPRW_OPENWEBUI_LDAP_SEARCH_BASE}
+      - LDAP_SEARCH_FILTERS=${SPRW_OPENWEBUI_LDAP_SEARCH_FILTERS}
+      - LDAP_ATTRIBUTE_FOR_USERNAME=${SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_USERNAME}
+      - LDAP_ATTRIBUTE_FOR_MAIL=${SPRW_OPENWEBUI_LDAP_ATTRIBUTE_FOR_MAIL}
+      {%- endif %}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy-shared"
+      - "traefik.http.routers.${SPRW__STACKNAME}.rule=Host(`${SPRW__APPDOMAIN}`)"
+      - "traefik.http.routers.${SPRW__STACKNAME}.entrypoints=websecure"
+      - "traefik.http.routers.${SPRW__STACKNAME}.tls=true"
+      {%- if SPRW__LETSENCRYPT_METHOD == "acme" %}
+      - "traefik.http.routers.${SPRW__STACKNAME}.tls.certresolver=letsencrypt"
+      {%- elif SPRW__LETSENCRYPT_METHOD == "dns01" %}
+      - "traefik.http.routers.${SPRW__STACKNAME}.tls.certresolver=letsencrypt-dns"
+      {%- elif SPRW__LETSENCRYPT_METHOD == "http01" %}
+      - "traefik.http.routers.${SPRW__STACKNAME}.tls.certresolver=letsencrypt-http"
+      {%- endif %}
+      {%- if SPRW__HTTP_REDIRECT == "true" %}
+      - "traefik.http.routers.${SPRW__STACKNAME}-http.rule=Host(`${SPRW__APPDOMAIN}`)"
+      - "traefik.http.routers.${SPRW__STACKNAME}-http.entrypoints=web"
+      - "traefik.http.routers.${SPRW__STACKNAME}-http.middlewares=${SPRW__STACKNAME}-https"
+      - "traefik.http.middlewares.${SPRW__STACKNAME}-https.redirectscheme.scheme=https"
+      {%- endif %}
+      {%- if SPRW__EXTERNAL_ACCESS == "false" %}
+      - "traefik.http.middlewares.${SPRW__STACKNAME}-ipallow.ipallowlist.sourcerange=${SPRW_OPENWEBUI_IPALLOW_RANGES}"
+      - "traefik.http.routers.${SPRW__STACKNAME}.middlewares=${SPRW__STACKNAME}-ipallow"
+      {%- endif %}
+      - "traefik.http.services.${SPRW__STACKNAME}.loadbalancer.server.port=8080"
+
+{%- if SPRW__VOLUME_MODE == "named_bind" %}
+volumes:
+  data:
+    name: ${SPRW__STACKNAME}_data
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/data
+{%- elif SPRW__VOLUME_MODE == "managed" %}
+volumes:
+  data:
+    name: ${SPRW__STACKNAME}_data
+{%- endif %}
+
+networks:
+  proxy-shared:
+    external: true
+    name: proxy-shared
+  {%- if SPRW_OPENWEBUI_OLLAMA == "true" %}
+  ollama-shared:
+    external: true
+    name: ${SPRW_OPENWEBUI_OLLAMA_NETWORK}
+  {%- endif %}
+  {%- if SPRW_OPENWEBUI_AUTH == "ldap" %}
+  ldap-shared:
+    external: true
+    name: ldap-shared
+  {%- endif %}
