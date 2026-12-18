@@ -5,7 +5,8 @@ server, stack and container `ollama`, customer `_host_`.
 
 - Image: `ollama/ollama:<version>` (CPU) or `ollama/ollama:<version>-rocm` (AMD GPU), pinned.
 - No published port and no Traefik route: the Ollama API has no login.
-- Clients (for example a web UI stack) join the internal network `ollama-shared`
+- All values are in the stack .env (SPRW_OLLAMA_*); compose.yaml only references them, no fixed values.
+- Clients (the AI apps of every customer, for example a web UI stack) join the internal network `ollama-shared`
   (`10.19.22.0/24`) and use `http://ollama:11434`.
 - Model downloads go through the stack's own bridge network `ollama_egress`.
 - Models are stored in `/opt/docker-data/_host_/ollama/models`. They are large and can be

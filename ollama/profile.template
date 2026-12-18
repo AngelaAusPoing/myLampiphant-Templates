@@ -19,6 +19,7 @@ SPRW__VOLUME_MODE='!!VOLUME_MODE!!'                  # bind, named_bind, or mana
 SPRW_OLLAMA_VERSION='!!OLLAMA_VERSION!!'             # pinned tag, e.g. 0.40.24 (GPU=amd adds "-rocm")
 SPRW_OLLAMA_GPU='!!GPU!!'                            # none | amd (ROCm: /dev/kfd, /dev/dri, groups video+render)
 SPRW_OLLAMA_MEM_LIMIT='!!MEM_LIMIT!!'                # container memory limit, e.g. 8g (models need RAM)
+SPRW_OLLAMA_HOST='!!OLLAMA_HOST!!'                    # listen address inside the container
 SPRW_OLLAMA_KEEP_ALIVE='!!KEEP_ALIVE!!'              # how long a model stays loaded, e.g. 5m, 1h, -1
 SPRW_OLLAMA_NETWORK='!!NETWORK!!'                    # internal network for clients (alias "ollama")
 SPRW_OLLAMA_SUBNET='!!SUBNET!!'                      # fixed subnet, only used when the network is created
@@ -37,6 +38,9 @@ if [ -z "$SPRW_OLLAMA_GPU" ] || [[ "$SPRW_OLLAMA_GPU" == *'!!'* ]]; then
 fi
 if [ -z "$SPRW_OLLAMA_MEM_LIMIT" ] || [[ "$SPRW_OLLAMA_MEM_LIMIT" == *'!!'* ]]; then
 	SPRW_OLLAMA_MEM_LIMIT=8g
+fi
+if [ -z "$SPRW_OLLAMA_HOST" ] || [[ "$SPRW_OLLAMA_HOST" == *'!!'* ]]; then
+	SPRW_OLLAMA_HOST=0.0.0.0:11434
 fi
 if [ -z "$SPRW_OLLAMA_KEEP_ALIVE" ] || [[ "$SPRW_OLLAMA_KEEP_ALIVE" == *'!!'* ]]; then
 	SPRW_OLLAMA_KEEP_ALIVE=5m
@@ -57,6 +61,7 @@ VOLUME_MODE=$SPRW__VOLUME_MODE
 OLLAMA_VERSION=$SPRW_OLLAMA_VERSION
 GPU=$SPRW_OLLAMA_GPU
 MEM_LIMIT=$SPRW_OLLAMA_MEM_LIMIT
+OLLAMA_HOST=$SPRW_OLLAMA_HOST
 KEEP_ALIVE=$SPRW_OLLAMA_KEEP_ALIVE
 NETWORK=$SPRW_OLLAMA_NETWORK
 SUBNET=$SPRW_OLLAMA_SUBNET

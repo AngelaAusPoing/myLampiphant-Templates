@@ -1,12 +1,19 @@
 # === Variables (ollama) ===
-# This file is sent to Komodo as the stack .env. Ollama has no secrets.
+# Generated; values come from the persistent config (SPRW_OLLAMA_* in profile).
+# This file is the stack .env (next to compose.yaml). Ollama has no secrets.
 SPRW__CUSTOMER=!!CUSTOMER!!
 SPRW__STACKNAME=!!STACKNAME!!
 
+# === Image (GPU=amd uses the ROCm tag) ===
+{%- if SPRW_OLLAMA_GPU == "amd" %}
+SPRW_OLLAMA_IMAGE=ollama/ollama:!!OLLAMA_VERSION!!-rocm
+{%- else %}
+SPRW_OLLAMA_IMAGE=ollama/ollama:!!OLLAMA_VERSION!!
+{%- endif %}
+
 # === ollama ===
-OLLAMA_VERSION=!!OLLAMA_VERSION!!
-GPU=!!GPU!!
-MEM_LIMIT=!!MEM_LIMIT!!
-KEEP_ALIVE=!!KEEP_ALIVE!!
-NETWORK=!!NETWORK!!
-TIMEZONE=!!TIMEZONE!!
+SPRW_OLLAMA_MEM_LIMIT=!!MEM_LIMIT!!
+SPRW_OLLAMA_TIMEZONE=!!TIMEZONE!!
+SPRW_OLLAMA_HOST=!!OLLAMA_HOST!!
+SPRW_OLLAMA_KEEP_ALIVE=!!KEEP_ALIVE!!
+SPRW_OLLAMA_NETWORK=!!NETWORK!!

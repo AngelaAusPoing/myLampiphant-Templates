@@ -1,30 +1,27 @@
 # App "ollama" - compose template (host-level app)
 # Local LLM runtime (Ollama). Once per host: stack and container "ollama" (customer "_host_").
-# Image: ollama/ollama (official, multi-arch). GPU=amd uses the official "-rocm" variant.
+# Image: ollama/ollama (official, multi-arch), pinned in SPRW_OLLAMA_IMAGE; GPU=amd uses the "-rocm" tag.
 #
+# All values come from the stack .env (generated from docker-env.template).
 # No published port and no Traefik route: the Ollama API (port 11434) has no login.
-# Other stacks (e.g. a web UI) reach it only on the internal network !!NETWORK!!
-# under the alias "ollama" (http://ollama:11434). The second network
-# !!STACKNAME!!_egress is a plain bridge used only for model downloads.
+# The AI apps of every customer reach it on the internal network SPRW_OLLAMA_NETWORK
+# (default ollama-shared) under the alias "ollama" (http://ollama:11434).
+# The second network <stack>_egress is a plain bridge used only for model downloads.
 #
 # Generated from _templates_/ollama/compose.yaml.template - do not edit,
 # edit the template or the persistent config.
 #
 # Options (Docusaurus buttons / Jinja2):
-#   GPU:         none | amd   (none = CPU only; amd = ROCm with /dev/kfd and /dev/dri)
-#   VOLUME_MODE: bind | named_bind | managed
+#   SPRW_OLLAMA_GPU:   none | amd   (none = CPU only; amd = ROCm with /dev/kfd and /dev/dri)
+#   SPRW__VOLUME_MODE: bind | named_bind | managed
 services:
   ollama:
-    {%- if GPU == "amd" %}
-    image: ollama/ollama:!!OLLAMA_VERSION!!-rocm
-    {%- else %}
-    image: ollama/ollama:!!OLLAMA_VERSION!!
-    {%- endif %}
-    container_name: !!STACKNAME!!
+    image: ${SPRW_OLLAMA_IMAGE}
+    container_name: ${SPRW__STACKNAME}
     hostname: ollama
     restart: unless-stopped
-    mem_limit: !!MEM_LIMIT!!
-    {%- if GPU == "amd" %}
+    mem_limit: ${SPRW_OLLAMA_MEM_LIMIT}
+    {%- if SPRW_OLLAMA_GPU == "amd" %}
     devices:
       - /dev/kfd
       - /dev/dri
@@ -33,19 +30,19 @@ services:
       - render
     {%- endif %}
     environment:
-      - TZ=!!TIMEZONE!!
-      - OLLAMA_HOST=0.0.0.0:11434
-      - OLLAMA_KEEP_ALIVE=!!KEEP_ALIVE!!
+      - TZ=${SPRW_OLLAMA_TIMEZONE}
+      - OLLAMA_HOST=${SPRW_OLLAMA_HOST}
+      - OLLAMA_KEEP_ALIVE=${SPRW_OLLAMA_KEEP_ALIVE}
     volumes:
-    {%- if VOLUME_MODE == "bind" %}
-      - !!DATA_DIR!!/models:/root/.ollama
-    {%- elif VOLUME_MODE == "named_bind" %}
-      - !!STACKNAME!!_models:/root/.ollama
-    {%- elif VOLUME_MODE == "managed" %}
-      - !!STACKNAME!!_models:/root/.ollama
+    {%- if SPRW__VOLUME_MODE == "bind" %}
+      - /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/models:/root/.ollama
+    {%- elif SPRW__VOLUME_MODE == "named_bind" %}
+      - models:/root/.ollama
+    {%- elif SPRW__VOLUME_MODE == "managed" %}
+      - models:/root/.ollama
     {%- endif %}
     networks:
-      !!NETWORK!!:
+      ollama-shared:
         aliases:
           - ollama
       egress: {}
@@ -56,23 +53,25 @@ services:
       retries: 5
       start_period: 30s
 
-{%- if VOLUME_MODE == "named_bind" %}
+{%- if SPRW__VOLUME_MODE == "named_bind" %}
 volumes:
-  !!STACKNAME!!_models:
+  models:
+    name: ${SPRW__STACKNAME}_models
     driver: local
     driver_opts:
       type: none
       o: bind
-      device: !!DATA_DIR!!/models
-{%- elif VOLUME_MODE == "managed" %}
+      device: /opt/docker-data/${SPRW__CUSTOMER}/${SPRW__STACKNAME}/models
+{%- elif SPRW__VOLUME_MODE == "managed" %}
 volumes:
-  !!STACKNAME!!_models:
+  models:
+    name: ${SPRW__STACKNAME}_models
 {%- endif %}
 
 networks:
-  !!NETWORK!!:
+  ollama-shared:
     external: true
-    name: !!NETWORK!!
+    name: ${SPRW_OLLAMA_NETWORK}
   egress:
-    name: !!STACKNAME!!_egress
+    name: ${SPRW__STACKNAME}_egress
     driver: bridge
