@@ -224,6 +224,10 @@ api:
 YAML
 {%- if DASHBOARD_ACCESS == "off" %}
 echo "  dashboard: false" >> "$tmp"
+{%- elif DASHBOARD_ACCESS == "public-auth" %}
+echo "  dashboard: true" >> "$tmp"
+{%- elif DASHBOARD_ACCESS == "vpn-only" %}
+echo "  dashboard: true" >> "$tmp"
 {%- else %}
 echo "  dashboard: true" >> "$tmp"
 {%- endif %}
