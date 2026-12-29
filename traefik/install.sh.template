@@ -171,6 +171,9 @@ certificatesResolvers:
 {%- if ACME_CHALLENGE == "dns-01" %}
       dnsChallenge:
         provider: ${acme_dns_provider}
+{%- elif ACME_CHALLENGE == "http-01" %}
+      httpChallenge:
+        entryPoint: web
 {%- else %}
       httpChallenge:
         entryPoint: web
@@ -185,6 +188,9 @@ certificatesResolvers:
 {%- if ACME_CHALLENGE == "dns-01" %}
       dnsChallenge:
         provider: ${acme_dns_provider}
+{%- elif ACME_CHALLENGE == "http-01" %}
+      httpChallenge:
+        entryPoint: web
 {%- else %}
       httpChallenge:
         entryPoint: web
@@ -327,6 +333,11 @@ http:
               - "*.${domain}"
 YAML
 install_file "$tmp" "$wildcard_file" 644
+{%- elif ACME_CHALLENGE == "http-01" %}
+if [ -f "$wildcard_file" ]; then
+    mv -f "$wildcard_file" "${wildcard_file}.disabled.${stamp}"
+    echo "Wildcard certificate router disabled: ${wildcard_file}.disabled.${stamp}"
+fi
 {%- else %}
 if [ -f "$wildcard_file" ]; then
     mv -f "$wildcard_file" "${wildcard_file}.disabled.${stamp}"
